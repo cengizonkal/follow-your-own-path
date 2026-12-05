@@ -13,6 +13,11 @@ A visual editor for choose-your-path books (gamebooks) that compiles them into E
 - Never send a book to a device (`--send`, "Send to device") unless the user asks.
 - Requirements: `python3` (standard library only); ImageMagick (`magick`, or `convert` from version 6) for pictures; `adb` for devices. The cover lettering uses the first font in `COVER_FONTS` (`compile.py`) that exists.
 
+## Versions
+
+- Semantic Versioning, counted from what books depend on: the text format, the book folder layout and the command-line options. **Major** when an existing book needs changes (a renamed key, a moved folder, a removed option); **minor** for anything new that leaves every existing book working (a new metadata key, a new language in `END_TEXTS`, a new option); **patch** for fixes only.
+- The number lives in one place, `__version__` in `compile.py`; `editor.py` reads it from there. A release bumps it, moves the `[Unreleased]` notes in `CHANGELOG.md` under the new version (with the date and, for a major version, what books need), tags `vX.Y.Z` and publishes a GitHub release. Add to `[Unreleased]` as you change things.
+
 ## Files
 
 - `editor.py` — the server. It never parses the text: it serves the file as it is and writes it as it is. It imports `compile.py` as `compiler`.

@@ -188,6 +188,10 @@ The EPUB's identifier is derived from the book's folder and file name, so it sta
 - The editor never deletes your pictures: replaced or removed ones go to `backups/images/`.
 - Texts that do not start with an `@title` line are listed but never opened or written.
 
+## Versions
+
+Releases follow [Semantic Versioning](https://semver.org), counted from what your books depend on: the text format, the layout of a book folder and the command-line options. Within one major version, every book keeps opening and compiling as it did. A new major version means books need changes, and [CHANGELOG.md](CHANGELOG.md) says exactly which. `python3 editor.py --version` shows the version you have.
+
 ## Development
 
 | File | |

@@ -467,7 +467,7 @@ def send_to_device(body):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "follow-your-own-path"
+    server_version = "follow-your-own-path/" + compiler.__version__
     protocol_version = "HTTP/1.1"
 
     def log_message(self, format, *args):
@@ -559,6 +559,7 @@ def main():
     global BOOKS
     ap = argparse.ArgumentParser(description="Visual editor for choose-your-path books.")
     ap.add_argument("books", nargs="?", help="the folder that holds the books (default: books/ next to editor.py)")
+    ap.add_argument("--version", action="version", version=f"Follow Your Own Path {compiler.__version__}")
     ap.add_argument("--port", type=int, default=8765, help="port to listen on (default: 8765)")
     ap.add_argument("--no-browser", action="store_true", help="do not open the browser")
     ap.add_argument("--device-dir", default=compiler.DEVICE_DIR,

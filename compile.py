@@ -51,6 +51,10 @@ import uuid
 import zipfile
 import xml.etree.ElementTree as ET
 
+# The version of Follow Your Own Path (https://semver.org); editor.py shows the same number.
+# Major: existing books need changes. Minor: new features, books keep working. Patch: fixes only.
+__version__ = "1.0.0"
+
 # Fonts for the lettering on the cover; the first one that exists is used, otherwise ImageMagick's default.
 COVER_FONTS = (
     "/usr/share/fonts/noto/NotoSerif-Bold.ttf",                  # Arch
@@ -643,6 +647,7 @@ def main():
     global DEVICE_DIR
     ap = argparse.ArgumentParser(description="Compile a choose-your-path book into an EPUB.")
     ap.add_argument("book", help="the book's folder")
+    ap.add_argument("--version", action="version", version=f"Follow Your Own Path {__version__}")
     ap.add_argument("--send", action="store_true", help="copy the EPUB to an Android device with adb afterwards")
     ap.add_argument("--device-dir", default=DEVICE_DIR,
                     help=f"folder on the device to copy the EPUB into (default: {DEVICE_DIR})")
