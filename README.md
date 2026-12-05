@@ -2,6 +2,8 @@
 
 A visual editor for choose-your-path books (gamebooks). Lay the pages out on a map, link the choices by dragging, read the story as you write it, and compile it into an EPUB for your e-reader.
 
+*Türkçe kitap yazacaklar için: [Türkçe](#türkçe).*
+
 ![The editor: the map of pages on the left, the selected page on the right](docs/editor.png)
 
 - **A map of your book.** Every page is a card; every choice is an arrow. Drag the dot of a choice onto a page to link it, or drop it on an empty spot to create the next page.
@@ -113,6 +115,37 @@ You can edit the metadata in the editor too: click an empty spot on the map and 
 ### Languages
 
 The editor's interface is in English, but books can be in any language. `@language` sets the spell-checking language in the editor and the word printed under an ending: *The End*, *Son* (Turkish), *Ende*, *Fin*, *Fine*, *Fim* or *Einde*; other languages fall back to *The End*. For Turkish and Azerbaijani, the series name on the cover is capitalized with a dotted İ. Page ids are turned into plain ASCII (`şato` becomes `sato`) because they are also file names.
+
+## Türkçe
+
+Bu program Türkçe kitaplar yazılırken doğdu. Arayüzü İngilizce, ama kitabınızı baştan sona Türkçe yazabilirsiniz.
+
+- Yeni kitap açarken (**New book**) dil alanına `tr` yazın; ya da kitabın künyesine `@language tr` satırını ekleyin.
+- Böylece düzenleyicide yazım denetimi Türkçe olur, son sayfaların altına kitapta “Son” yazılır, kapaktaki dizi adı Türkçe kurala göre büyük harfe çevrilir (i → İ).
+- Biçimin anahtar sözcükleri her dilde aynıdır: künyede `@title`, `@author`; sayfada `-> Seçim yazısı => kimlik`; sayfayı son yapan satır `The End`.
+- Sayfa kimlikleri aynı zamanda dosya adı olduğu için Türkçe harfler sadeleşir: `şato` kimliği `sato` olur. Sayfa metinleri ve seçimler olduğu gibi kalır.
+
+```
+@title Fenerdeki Işık
+@author Adınız
+@language tr
+
+@@ giris Işık söndü
+Gece yarısı fenerin ışığı birden söndü. Uzakta bir geminin düdüğü duyuluyor.
+
+-> Kuleye tırman => kule
+-> Telsizle yardım iste => telsiz
+
+@@ kule Fener odası
+Yüz on iki basamağı tek tek sayarak çıkıyorsun. Lamba bozuk değil, yalnızca sönmüş.
+
+The End
+
+@@ telsiz Telsiz
+Telsizden yalnızca hışırtı geliyor. Sabaha kadar bekliyorsun.
+
+The End
+```
 
 ## Using the editor
 
