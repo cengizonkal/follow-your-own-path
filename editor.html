@@ -1,0 +1,1688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Follow Your Own Path</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 8h4c3 0 3-5 8-5M6 8c3 0 3 5 8 5' fill='none' stroke='%23b4551d' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f3efe6; --dot: #d6cebc; --card: #fffdf8; --panel: #faf7f0; --field: #ffffff;
+  --ink: #2a2620; --muted: #776e5f; --line: #d6cdbb; --soft: #ebe5d8; --edge: #a2977f;
+  --accent: #b4551d; --accent-soft: #f7e4d4; --in: #1f7a6d;
+  --ok: #2f7d4f; --end: #5d4b93; --warn: #a2660c; --bad: #bf3a2b; --hit: #e2b100;
+  --shadow: 0 1px 2px rgba(60,45,20,.10), 0 3px 10px rgba(60,45,20,.07);
+  --serif: Georgia, "Noto Serif", "DejaVu Serif", serif;
+  --mono: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1a1916; --dot: #302d26; --card: #262420; --panel: #201e1a; --field: #171613;
+    --ink: #e8e1d3; --muted: #a0967f; --line: #3f3a30; --soft: #302c25; --edge: #776e5c;
+    --accent: #e58a4e; --accent-soft: #3b2a1d; --in: #55b8a8;
+    --ok: #68b985; --end: #a998dc; --warn: #dba643; --bad: #e66f60; --hit: #f0c41c;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 3px 10px rgba(0,0,0,.25);
+  }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  display: grid; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr) clamp(340px, 34vw, 520px);
+  font: 14px/1.4 system-ui, "Noto Sans", "DejaVu Sans", sans-serif; color: var(--ink); background: var(--bg); overflow: hidden;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button {
+  background: var(--card); border: 1px solid var(--line); border-radius: 7px; padding: 5px 10px; cursor: pointer; white-space: nowrap;
+}
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .4; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+button.danger:hover:not(:disabled) { border-color: var(--bad); color: var(--bad); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+input:not([type=checkbox]), select, textarea {
+  background: var(--field); border: 1px solid var(--line); border-radius: 7px; padding: 6px 9px; width: 100%; min-width: 0;
+}
+.mono { font-family: var(--mono); font-size: 13px; }
+.muted { color: var(--muted); }
+.small { font-size: 12.5px; }
+.grow { flex: 1; }
+
+/* ---- top bar ---- */
+#bar {
+  grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+  background: var(--panel); border-bottom: 1px solid var(--line); min-width: 0;
+}
+#bar .sep { width: 1px; align-self: stretch; background: var(--line); margin: 2px 4px; }
+#b-book { font-weight: 650; max-width: 22em; overflow: hidden; text-overflow: ellipsis; }
+#b-book::after { content: " ▾"; color: var(--muted); font-weight: 400; }
+#search { width: 13em; flex: 0 1 13em; }
+#found { color: var(--muted); font-size: 12.5px; min-width: 3em; }
+#stats { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#b-iss { border-color: transparent; background: transparent; font-weight: 600; }
+#b-iss.has { color: var(--warn); }
+#b-iss.none { color: var(--ok); }
+#save { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+#save::before { content: "●"; margin-right: 5px; color: var(--ok); }
+#save:empty { display: none; }
+#save.busy::before { color: var(--warn); }
+#save.err { color: var(--bad); font-weight: 600; }
+#save.err::before { color: var(--bad); }
+
+/* ---- map ---- */
+#stage {
+  position: relative; overflow: hidden; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+  background-color: var(--bg); background-image: radial-gradient(var(--dot) 1.1px, transparent 1.6px);
+}
+#stage.panning { cursor: grabbing; }
+#stage.linking, #stage.linking .node, #stage.linking .port { cursor: crosshair; }
+#edges { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#nodes { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+#band { position: absolute; border: 1px dashed var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); pointer-events: none; }
+#zoom { position: absolute; left: 12px; bottom: 12px; display: flex; align-items: center; gap: 4px; }
+#zoom button { width: 28px; padding: 3px 0; }
+#zoom span { font-size: 12px; color: var(--muted); min-width: 3.2em; text-align: center; }
+#empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); pointer-events: none; text-align: center; }
+
+.edge .vis { fill: none; stroke: var(--edge); stroke-width: 1.6; }
+.edge .hitp { fill: none; stroke: transparent; stroke-width: 14; pointer-events: stroke; cursor: pointer; }
+.edge:hover .vis { stroke: var(--accent); stroke-width: 2.4; }
+.edge.faint { opacity: .28; }
+.edge.out .vis { stroke: var(--accent); stroke-width: 2.3; }
+.edge.in .vis { stroke: var(--in); stroke-width: 2.3; }
+.edge.pick .vis { stroke: var(--accent); stroke-width: 3.4; }
+#temp { fill: none; stroke: var(--accent); stroke-width: 2.2; stroke-dasharray: 6 5; pointer-events: none; }
+
+.node {
+  position: absolute; width: 240px; background: var(--card); border: 1px solid var(--line); border-radius: 9px;
+  box-shadow: var(--shadow); cursor: pointer;
+}
+.node::before {
+  content: ""; position: absolute; left: -1px; top: -1px; bottom: -1px; width: 5px; border-radius: 9px 0 0 9px;
+  background: var(--stripe, transparent);
+}
+.node.start { --stripe: var(--ok); }
+.node.end { --stripe: var(--end); }
+.node.half { border-style: dashed; border-color: var(--warn); }
+.node.lost { border-style: dashed; border-color: var(--bad); }
+.node.sel { outline: 2.5px solid var(--accent); outline-offset: 1px; }
+.node.drop, .node.over { outline: 2.5px dashed var(--accent); outline-offset: 2px; }
+.node.dim { opacity: .3; }
+.node.hit { box-shadow: 0 0 0 4px var(--hit), var(--shadow); }
+.node.fresh { animation: fresh 1.2s ease-out; }
+@keyframes fresh { from { box-shadow: 0 0 0 10px var(--accent-soft), var(--shadow); } to { box-shadow: 0 0 0 0 transparent, var(--shadow); } }
+.n-head { height: 32px; display: flex; align-items: center; gap: 6px; padding: 0 9px 0 11px; white-space: nowrap; }
+.n-id { font: 11px var(--mono); color: var(--muted); flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; }
+.n-id.only { font-size: 12.5px; font-weight: 600; color: var(--ink); }
+.n-label { font-weight: 650; font-size: 13px; overflow: hidden; text-overflow: ellipsis; flex: 1 1 0; min-width: 0; }
+.n-badge { flex: none; font-size: 9.5px; font-weight: 700; letter-spacing: .06em; padding: 1px 6px; border-radius: 99px; border: 1px solid currentColor; }
+.b-start { color: var(--ok); } .b-end { color: var(--end); } .b-half { color: var(--warn); } .b-lost { color: var(--bad); }
+.n-pic { height: 120px; overflow: hidden; background: var(--soft); }
+.n-pic img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; user-select: none; }
+.n-snip {
+  height: 42px; padding: 0 10px 0 11px; font-size: 12px; line-height: 18px; color: var(--muted); overflow: hidden;
+}
+.n-snip span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.n-snip.none { font-style: italic; opacity: .75; }
+.n-ch { position: relative; height: 26px; display: flex; align-items: center; padding: 0 15px 0 11px; font-size: 12.5px; border-top: 1px solid var(--soft); }
+.n-ch .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.n-ch .t.none { font-style: italic; color: var(--muted); }
+.n-foot { height: 6px; }
+.port {
+  position: absolute; right: -8px; top: 5px; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--edge); border: 2.5px solid var(--card); cursor: crosshair;
+}
+.port::after { content: ""; position: absolute; inset: -8px; border-radius: 50%; }
+.port:hover { background: var(--accent); transform: scale(1.25); }
+.port.open { background: var(--card); border-color: var(--bad); }
+.n-in { position: absolute; left: -5px; top: 12px; width: 8px; height: 8px; border-radius: 50%; background: var(--edge); border: 1.5px solid var(--card); }
+
+/* ---- side panel ---- */
+#panel { border-left: 1px solid var(--line); background: var(--panel); overflow: auto; padding: 14px 16px 40px; }
+#panel h2 { font-size: 18px; margin: 0 0 2px; }
+#panel h3 { font-size: 11.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); margin: 20px 0 8px; }
+.p-top { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; }
+.p-top #p-id { width: 8.5em; flex: 0 1 8.5em; font-weight: 600; }
+.tag { font-size: 11.5px; font-weight: 600; padding: 3px 8px; border-radius: 99px; border: 1px solid currentColor; white-space: nowrap; }
+.t-start { color: var(--ok); }
+.fld { display: block; margin-bottom: 12px; }
+.lbl { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12.5px; font-weight: 600; margin-bottom: 4px; }
+.lbl i, .chk i { font-style: normal; font-weight: 400; color: var(--muted); font-size: 12px; }
+.pic { margin-bottom: 12px; }
+.pic-zone {
+  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px;
+  border: 1.5px dashed var(--line); background: transparent; color: var(--muted); white-space: normal;
+}
+.pic-zone i { font-style: normal; font-size: 12px; }
+.pic-zone:hover, .pic.over .pic-zone { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); }
+.pic-box { display: flex; gap: 10px; align-items: flex-start; }
+.pic-box img { flex: none; width: 150px; height: 100px; object-fit: cover; border-radius: 7px; border: 1px solid var(--line); background: var(--soft); }
+.pic.cover .pic-box img { width: 100px; height: 150px; }
+.pic.over .pic-box img { outline: 2.5px dashed var(--accent); outline-offset: 2px; }
+.pic-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.pic-side span { overflow-wrap: anywhere; }
+.pic-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.pic-alt { margin-top: 8px; }
+#p-text { font: 15.5px/1.6 var(--serif); min-height: 12em; resize: vertical; display: block; padding: 10px 12px; }
+.chk { display: flex; align-items: center; gap: 7px; font-size: 13px; cursor: pointer; }
+.chk input { accent-color: var(--end); width: 15px; height: 15px; margin: 0; }
+.ch { border: 1px solid var(--line); border-radius: 9px; padding: 8px; margin-bottom: 8px; background: var(--card); }
+.ch.pick { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.ch.open { border-left: 4px solid var(--bad); }
+.ch-row { display: flex; align-items: center; gap: 5px; margin-top: 6px; }
+.ch-row .arrow { color: var(--muted); padding: 0 2px; }
+.ch-row select { flex: 1; padding: 5px 6px; }
+.ch-row button { padding: 4px 8px; }
+.chips { display: flex; flex-direction: column; gap: 5px; }
+.chip { text-align: left; white-space: normal; display: flex; gap: 8px; align-items: baseline; padding: 6px 9px; }
+.chip b { font: 600 12px var(--mono); flex: none; }
+.chip.w b { color: var(--warn); }
+.help { margin: 0; padding-left: 1.15em; color: var(--muted); font-size: 13px; }
+.help li { margin-bottom: 5px; }
+.help b { color: var(--ink); font-weight: 600; }
+.okline { color: var(--ok); font-weight: 600; }
+#b-info { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 12px; }
+#b-info summary { cursor: pointer; font-weight: 600; font-size: 13px; }
+#b-info p { margin: 8px 0; }
+#b-meta { font: 12.5px/1.5 var(--mono); min-height: 15em; resize: vertical; display: block; white-space: pre; overflow: auto; }
+.warns { margin: 0 0 12px; padding-left: 1.2em; font-size: 13px; max-height: 14em; overflow: auto; }
+.warns li { margin-bottom: 4px; }
+.errs li { color: var(--bad); }
+#d-msg { margin-top: 12px; font-size: 13px; }
+
+/* ---- reading ---- */
+#reader { position: fixed; inset: 0; z-index: 30; background: var(--bg); overflow: auto; }
+#reader[hidden], #dlg[hidden] { display: none; }
+.r-bar {
+  position: sticky; top: 0; display: flex; gap: 8px; align-items: center; padding: 8px 12px;
+  background: var(--panel); border-bottom: 1px solid var(--line);
+}
+.r-where { color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.r-page { max-width: 36rem; margin: 0 auto; padding: 2.5rem 1.25rem 5rem; font: 1.14rem/1.65 var(--serif); }
+.r-page p { margin: 0; text-indent: 1.25em; text-align: justify; hyphens: auto; }
+.r-page p.sect { margin-top: 2em; }
+.r-pic { text-align: center; margin: 0 0 1.2em; }
+.r-pic img { max-width: 100%; max-height: 70vh; border-radius: 4px; }
+.r-page p.end { text-indent: 0; text-align: center; font-weight: bold; letter-spacing: .08em; margin-top: 1.5em; }
+.r-page p.blank { text-indent: 0; text-align: center; font-style: italic; color: var(--muted); }
+.r-nav { border-top: 1px solid var(--line); margin-top: 2rem; padding-top: 1rem; display: flex; flex-direction: column; align-items: flex-end; gap: .55em; }
+.r-nav button { font: italic 1.05rem var(--serif); border: 0; background: none; color: var(--accent); text-decoration: underline; text-underline-offset: .18em; text-decoration-thickness: 1px; white-space: normal; text-align: right; padding: 2px 0; }
+.r-nav button:disabled { color: var(--muted); text-decoration: none; opacity: 1; }
+
+/* ---- dialog and toasts ---- */
+#dlg { position: fixed; inset: 0; z-index: 40; background: rgba(20,16,10,.45); display: grid; place-items: center; padding: 20px; }
+#dlg-box { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 20px 60px rgba(0,0,0,.3); width: min(520px, 100%); max-height: 100%; overflow: auto; padding: 20px 22px; }
+#dlg-box h2 { margin: 0 0 12px; font-size: 18px; }
+#dlg-box p { margin: 0 0 12px; }
+.books { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
+.book { text-align: left; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; white-space: normal; }
+.book span { color: var(--muted); font-size: 12.5px; }
+.row { display: flex; gap: 8px; }
+.row #nb-lang { flex: 0 0 4.5em; }
+.btns { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 16px; }
+#toasts { position: fixed; left: 16px; bottom: 54px; z-index: 50; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; pointer-events: none; }
+.toast {
+  pointer-events: auto; background: var(--ink); color: var(--bg); border-radius: 9px; padding: 9px 12px; max-width: 34em;
+  display: flex; gap: 12px; align-items: center; box-shadow: 0 6px 24px rgba(0,0,0,.25); font-size: 13.5px;
+}
+.toast button { background: transparent; color: inherit; border-color: currentColor; padding: 2px 9px; }
+</style>
+</head>
+<body>
+
+<header id="bar">
+  <button id="b-book" title="Open another book or create a new one">Book</button>
+  <span class="sep"></span>
+  <button id="b-add" title="New page (double-clicking an empty spot on the map works too)">+ Page</button>
+  <button id="b-undo" title="Undo (Ctrl+Z)">↶</button>
+  <button id="b-redo" title="Redo (Ctrl+Shift+Z)">↷</button>
+  <span class="sep"></span>
+  <button id="b-layout" title="Arrange all pages again, from the start page to the right">Arrange</button>
+  <button id="b-fit" title="Fit the whole map on the screen">Fit</button>
+  <span class="sep"></span>
+  <button id="b-read" title="Try the book by reading it from the start">▶ Read</button>
+  <button id="b-build" title="Compile the book to EPUB, then send it to your device if you like">Compile</button>
+  <span class="sep"></span>
+  <input id="search" type="search" placeholder="Search (Ctrl+F)" autocomplete="off">
+  <span id="found"></span>
+  <span class="grow"></span>
+  <span id="stats"></span>
+  <button id="b-iss" title="Show the list of warnings"></button>
+  <span id="save"></span>
+</header>
+
+<main id="stage">
+  <svg id="edges" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" orient="auto" markerUnits="userSpaceOnUse">
+        <path d="M0,1.2 L10,5 L0,8.8 z" fill="context-stroke"/>
+      </marker>
+    </defs>
+    <g id="eg"></g>
+  </svg>
+  <div id="nodes"></div>
+  <div id="band" hidden></div>
+  <div id="empty" hidden></div>
+  <div id="zoom">
+    <button id="z-out" title="Zoom out">−</button><span id="z-val">100%</span><button id="z-in" title="Zoom in">+</button>
+  </div>
+</main>
+
+<aside id="panel"></aside>
+
+<div id="reader" hidden></div>
+<div id="dlg" hidden><div id="dlg-box"></div></div>
+<div id="toasts"></div>
+
+<!-- Core: reads and writes the text format, checks the map and lays it out. Does not touch the page (DOM). -->
+<script id="core">
+'use strict';
+
+// Card sizes. The arrow ends are computed from these numbers; they must match the heights in the style.
+const W = 240, B = 1, HEAD = 32, PIC = 120, SNIP = 42, ROW = 26, FOOT = 6, COLW = 340, GAPY = 28;
+
+/* Text format:
+     # comment                       left out of the book
+     @title The book's title         the part before the first page (the "head") is kept as it is
+     @@ id Label on the map          a page; the first page is the start
+     A paragraph.                    every line is a paragraph; " ¶ " splits one
+     ***                             a gap before the next paragraph (scene break)
+     The End                         makes the page an ending
+     -> Choice text => id            a choice; without "=> id" it is not linked                      */
+const END_MARK = 'The End';
+function parse(src) {
+  const lines = String(src).replace(/^\uFEFF/, '').split(/\r?\n/);
+  const head = [], pages = [], warn = [], seen = new Set();
+  let i = 0;
+  while (i < lines.length && !lines[i].startsWith('@@')) head.push(lines[i++]);
+  let p = null, body = [];
+  const close = () => {
+    if (!p) return;
+    const keep = [];
+    for (const l of body) { if (l.trim() === END_MARK) p.end = true; else keep.push(l); }
+    p.text = normText(keep.join('\n'));
+    pages.push(p);
+  };
+  for (; i < lines.length; i++) {
+    const line = lines[i];
+    if (line.startsWith('@@')) {
+      close();
+      const m = line.slice(2).trim().match(/^(\S+)\s*(.*)$/);
+      let id = m ? m[1] : '';
+      if (!id) { id = freeId(seen); warn.push(`A page without an id was given the id “${id}”.`); }
+      if (seen.has(id)) {
+        const old = id;
+        for (let n = 2; seen.has(id); n++) id = `${old}-${n}`;
+        warn.push(`The id “${old}” was on two pages; the second one became “${id}”.`);
+      }
+      seen.add(id);
+      p = {id, label: m ? m[2].trim() : '', text: '', end: false, choices: []};
+      body = [];
+    } else if (line.startsWith('->')) {
+      p.choices.push(parseChoice(line.slice(2)));
+    } else {
+      body.push(line);
+    }
+  }
+  close();
+  return {head: head.join('\n').replace(/\s+$/, ''), pages, warn};
+}
+
+function parseChoice(rest) {
+  rest = rest.trim();
+  const k = rest.lastIndexOf('=>');
+  if (k >= 0) {
+    const t = rest.slice(k + 2).trim();
+    if (!/\s/.test(t)) return {text: rest.slice(0, k).trim(), target: t};
+  }
+  return {text: rest, target: ''};
+}
+
+function normText(t) {
+  return t.replace(/[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n').replace(/^\n+|\n+$/g, '');
+}
+
+function serialize(S) {
+  let out = S.head ? S.head + '\n\n\n' : '';
+  for (const p of S.pages) {
+    out += '@@ ' + p.id + (p.label ? ' ' + p.label : '') + '\n';
+    const t = normText(p.text);
+    if (t) out += t + '\n';
+    if (p.end) out += (t ? '\n' : '') + END_MARK + '\n';
+    if (p.choices.length) {
+      out += (t || p.end ? '\n' : '')
+        + p.choices.map(c => '-> ' + c.text + (c.target ? ' => ' + c.target : '')).join('\n') + '\n';
+    }
+    out += '\n\n';
+  }
+  return out.replace(/\n+$/, '\n');
+}
+
+function bookTitle(head) {
+  const m = head.match(/^@title[ \t]+(.+)$/m);
+  return m ? m[1].trim() : '';
+}
+function bookLang(head) {
+  const m = head.match(/^@language[ \t]+(\S+)/m);
+  return m ? m[1] : 'en';
+}
+// What an ending page says under its text, by the book's language; compile.py has the same table.
+const END_TEXTS = {en: 'The End', tr: 'Son', de: 'Ende', fr: 'Fin', es: 'Fin', it: 'Fine', pt: 'Fim', nl: 'Einde'};
+function endText(lang) { return END_TEXTS[String(lang).split('-')[0].toLowerCase()] || END_TEXTS.en; }
+
+function freeId(used) {
+  let n = 0;
+  for (const id of used) { const m = /^s(\d+)$/.exec(id); if (m) n = Math.max(n, +m[1]); }
+  let id;
+  do { id = 's' + String(++n).padStart(3, '0'); } while (used.has(id));
+  return id;
+}
+
+// The paragraphs that go into the book: "#" lines are dropped, " ¶ " splits a paragraph, a line with only
+// "***" starts a new scene (a gap before the next paragraph). Same rules as parse_text in compile.py.
+function paraBlocks(text) {
+  const out = [];
+  let sect = false;
+  for (const raw of text.split('\n')) {
+    const l = raw.trim();
+    if (!l || l.startsWith('#')) continue;
+    if (l === '***') { sect = true; continue; }
+    for (const part of l.split('¶')) {
+      if (part.trim()) { out.push({t: part.trim(), sect}); sect = false; }
+    }
+  }
+  return out;
+}
+function paragraphs(text) { return paraBlocks(text).map(b => b.t); }
+
+function plain(text) {
+  return paragraphs(text).join(' ').replace(/<\/?i>/g, '');
+}
+
+function wordCount(text) {
+  const m = plain(text).match(/\S+/g);
+  return m ? m.length : 0;
+}
+
+function analyze(S) {
+  const byId = new Map(S.pages.map(p => [p.id, p]));
+  const incoming = new Map(S.pages.map(p => [p.id, []]));
+  const flags = new Map(S.pages.map(p => [p.id, new Set()]));
+  const issues = [];
+  const add = (p, kind, msg, i) => { flags.get(p.id).add(kind); issues.push({id: p.id, kind, msg, i}); };
+  for (const p of S.pages) {
+    p.choices.forEach((c, i) => { if (byId.has(c.target)) incoming.get(c.target).push({id: p.id, i}); });
+  }
+  const reach = new Set();
+  const stack = S.pages.length ? [S.pages[0].id] : [];
+  while (stack.length) {
+    const id = stack.pop();
+    if (reach.has(id)) continue;
+    reach.add(id);
+    for (const c of byId.get(id).choices) if (byId.has(c.target) && !reach.has(c.target)) stack.push(c.target);
+  }
+  let words = 0, ends = 0;
+  for (const p of S.pages) {
+    const n = wordCount(p.text);
+    words += n;
+    if (p.end) ends++;
+    if (!reach.has(p.id)) add(p, 'unreachable', 'Cannot be reached from the start.');
+    if (!n) add(p, 'empty', 'The page is empty.');
+    if (!p.choices.length && !p.end) add(p, 'deadend', 'No choices, and not marked as an ending.');
+    if (p.choices.length && p.end) add(p, 'endchoices', 'Marked as an ending but has choices.');
+    p.choices.forEach((c, i) => {
+      const name = c.text ? `“${c.text}”` : `Choice ${i + 1}`;
+      if (!c.text) add(p, 'blankchoice', `Choice ${i + 1} has no text.`, i);
+      if (!c.target) add(p, 'unlinked', `${name} is not linked to a page.`, i);
+      else if (!byId.has(c.target)) add(p, 'unlinked', `${name} points to a page that does not exist: ${c.target}`, i);
+    });
+  }
+  return {byId, incoming, reach, flags, issues, words, ends};
+}
+
+// A page with a picture has a card taller by PIC. The core does not look at files: the app tells it
+// which pages have pictures by replacing this function.
+let hasPic = id => false;
+function nodeH(p) {
+  return 2 * B + HEAD + (hasPic(p.id) ? PIC : 0) + SNIP + (p.choices.length ? p.choices.length * ROW + FOOT : 0);
+}
+
+/* Lays the pages out from left to right like a tree: every page goes into the column to the right of
+   the page that reaches it by the shortest path; a page is centred on its children. Pages that cannot
+   be reached from the start are laid out below as separate trees. */
+function autoLayout(S) {
+  const byId = new Map(S.pages.map(p => [p.id, p]));
+  const pos = {}, kids = new Map(), span = new Map(), done = new Set();
+  const kidsSum = id => {
+    const ks = kids.get(id);
+    return ks.reduce((a, k) => a + span.get(k), 0) + GAPY * Math.max(0, ks.length - 1);
+  };
+  let top = 0;
+  for (const root of S.pages) {
+    if (done.has(root.id)) continue;
+    const queue = [root.id];
+    done.add(root.id); kids.set(root.id, []);
+    for (let q = 0; q < queue.length; q++) {
+      for (const c of byId.get(queue[q]).choices) {
+        if (!byId.has(c.target) || done.has(c.target)) continue;
+        done.add(c.target); kids.set(c.target, []);
+        kids.get(queue[q]).push(c.target); queue.push(c.target);
+      }
+    }
+    for (let q = queue.length - 1; q >= 0; q--) {
+      span.set(queue[q], Math.max(nodeH(byId.get(queue[q])), kidsSum(queue[q])));
+    }
+    const order = [], band = new Map(), stack = [[root.id, 0, top]];
+    while (stack.length) {
+      const [id, depth, t] = stack.pop();
+      order.push(id); band.set(id, t);
+      pos[id] = {x: depth * COLW, y: t};
+      let y = t + (span.get(id) - kidsSum(id)) / 2;
+      for (const k of kids.get(id)) { stack.push([k, depth + 1, y]); y += span.get(k) + GAPY; }
+    }
+    for (let q = order.length - 1; q >= 0; q--) {
+      const id = order[q], ks = kids.get(id), h = nodeH(byId.get(id)), t = band.get(id), s = span.get(id);
+      let y = t + (s - h) / 2;
+      if (ks.length) {
+        const a = ks[0], b = ks[ks.length - 1];
+        const mid = (pos[a].y + nodeH(byId.get(a)) / 2 + pos[b].y + nodeH(byId.get(b)) / 2) / 2;
+        y = Math.max(t, Math.min(t + s - h, mid - h / 2));
+      }
+      pos[id].y = Math.round(y);
+    }
+    top += span.get(root.id) + 90;
+  }
+  return pos;
+}
+</script>
+
+<script>
+'use strict';
+const APP = 'Follow Your Own Path';
+const $ = s => document.querySelector(s);
+const stage = $('#stage'), nodesEl = $('#nodes'), eg = $('#eg'), panel = $('#panel'), bandEl = $('#band');
+const reader = $('#reader'), dlg = $('#dlg'), dlgBox = $('#dlg-box');
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const num = n => n.toLocaleString('en-US');
+const count = (n, word) => `${num(n)} ${word}${n === 1 ? '' : 's'}`;
+let lang = 'en';   // the open book's @language: spell-checking, search, the ending text
+const lower = s => { try { return s.toLocaleLowerCase(lang); } catch (e) { return s.toLowerCase(); } };
+
+// ---------- state ----------
+let book = null;                          // {folder, file, title}
+let S = {head: '', pages: [], pos: {}};   // head: the part before the first page; pos: id -> {x, y}
+let A = analyze(S);
+let version = null;                       // digest of the text on disk (as we last read or wrote it)
+const sel = new Set();                    // ids of the selected pages
+let selEdge = null;                       // the selected arrow: {id, i}
+let view = {x: 60, y: 60, k: 1};
+let drag = null;
+let searchQ = '', hits = null, hitAt = -1;
+let fresh = null;                         // a newly opened page glows for a moment
+let nodeEls = new Map();                  // id -> card on the map
+
+// ---------- server ----------
+async function api(path, body) {
+  let r;
+  try {
+    r = await fetch(path, body
+      ? {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}
+      : {cache: 'no-store'});
+  } catch (e) {
+    const err = new Error('Cannot reach the server. Is editor.py running?');
+    err.network = true;
+    throw err;
+  }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error || 'Error ' + r.status), j, {status: r.status});
+  return j;
+}
+const bookQuery = () => `folder=${encodeURIComponent(book.folder)}&file=${encodeURIComponent(book.file)}`;
+const bookName = b => b.folder + '/' + b.file;
+
+// ---------- undo ----------
+let undoStack = [], redoStack = [], snapKey = null, snapAt = 0, snapFrom = 0;
+const frozen = () => JSON.stringify(S);
+function snap(key) {
+  const now = Date.now();
+  // Typing into the same field in a row counts as one step.
+  if (key && key === snapKey && now - snapAt < 3000 && now - snapFrom < 20000) { snapAt = now; return; }
+  undoStack.push(frozen());
+  if (undoStack.length > 200) undoStack.shift();
+  redoStack = [];
+  snapKey = key || null; snapAt = snapFrom = now;
+}
+function syncTitle() {
+  book.title = bookTitle(S.head) || book.file.replace(/\.txt$/, '');
+  lang = bookLang(S.head);
+  document.title = book.title + ' — ' + APP;
+  $('#b-book').textContent = book.title;
+  $('#search').lang = lang;
+  if ($('#b-title')) $('#b-title').textContent = book.title;
+}
+function restore(json) {
+  const before = new Set(S.pages.map(p => p.id));
+  S = JSON.parse(json);
+  syncTitle();
+  snapKey = null;
+  for (const id of [...sel]) if (!S.pages.some(p => p.id === id)) sel.delete(id);
+  selEdge = null;
+  touch({panel: true});
+  followRename(before);
+}
+function undo() { if (undoStack.length) { redoStack.push(frozen()); restore(undoStack.pop()); } }
+function redo() { if (redoStack.length) { undoStack.push(frozen()); restore(redoStack.pop()); } }
+
+// ---------- saving ----------
+let dirty = false, saving = false, saveTimer = null, rev = 0, conflictOpen = false, saveErr = false;
+let savedText = null;   // the text on disk as we wrote it; when unchanged the text file is not touched
+function setSave(cls, text) { const el = $('#save'); el.className = cls; el.textContent = text; }
+function markDirty() {
+  dirty = true; rev++;
+  if (!saveErr) setSave('busy', 'Saving…');
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(save, 700);
+}
+function layout() {
+  const positions = {};
+  for (const p of S.pages) { const q = S.pos[p.id]; if (q) positions[p.id] = [Math.round(q.x), Math.round(q.y)]; }
+  return {positions};
+}
+async function save(force) {
+  clearTimeout(saveTimer);
+  if (!book || conflictOpen && !force) return;
+  if (saving) { saveTimer = setTimeout(save, 300); return; }
+  saving = true;
+  const r0 = rev, text = serialize(S);
+  try {
+    // When only cards were moved the text is not sent; the server then writes only the map file.
+    const sent = text === savedText && !force ? null : text;
+    const r = await api('/api/save', {folder: book.folder, file: book.file, text: sent, layout: layout(), version, force: !!force});
+    if (sent !== null) { version = r.version; savedText = text; }
+    saveErr = false;
+    if (rev === r0) { dirty = false; setSave('', 'Saved'); } else saveTimer = setTimeout(save, 300);
+    if (r.backup) toast(`The previous version of the text was backed up: ${r.backup}`, {ms: 7000});
+  } catch (e) {
+    if (e.reason === 'changed') { conflict(); }
+    else {
+      saveErr = true;
+      setSave('err', 'Could not save: ' + e.message);
+      saveTimer = setTimeout(save, 4000);
+    }
+  } finally { saving = false; }
+}
+function conflict() {
+  if (conflictOpen) return;
+  conflictOpen = true;
+  setSave('err', 'The file changed on disk');
+  dialog(`<h2>The text file changed outside the editor</h2>
+    <p>“${esc(book.file)}” was changed somewhere else (in a text editor, for example) while you were working here. Choose which version to keep.</p>
+    <div class="btns">
+      <button id="c-disk">Load the version on disk <span class="muted">(your latest changes here are lost)</span></button>
+      <button id="c-mine">Write the version here <span class="muted">(the changes on disk are lost)</span></button>
+    </div>`, {closable: false});
+  $('#c-disk').onclick = async () => { conflictOpen = false; closeDialog(); await openBook(book, {keep: true}); };
+  $('#c-mine').onclick = async () => { closeDialog(); await save(true); conflictOpen = false; if (dirty) markDirty(); };
+}
+async function checkDisk() {
+  if (!book || saving || conflictOpen) return;
+  let r;
+  try { r = await api('/api/version?' + bookQuery()); } catch (e) { return; }
+  if (saving || conflictOpen || r.version === version) return;
+  if (dirty) return conflict();
+  await openBook(book, {keep: true});
+  toast('The text file changed outside the editor; it was reloaded.');
+}
+addEventListener('focus', () => { checkDisk(); refreshPics(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkDisk(); refreshPics(); } });
+addEventListener('beforeunload', e => { if (dirty) { save(); e.preventDefault(); e.returnValue = ''; } });
+
+// ---------- opening a book ----------
+async function openBook(b, {keep = false} = {}) {
+  const [r, rp] = await Promise.all([
+    api(`/api/book?folder=${encodeURIComponent(b.folder)}&file=${encodeURIComponent(b.file)}`), fetchPics(b.folder)]);
+  clearTimeout(saveTimer);
+  const parsed = parse(r.text);
+  book = {folder: b.folder, file: b.file};
+  if (!keep) picEls.clear();
+  applyPics(rp);   // before the layout: a card with a picture is taller
+  version = r.version;
+  S = {head: parsed.head, pages: parsed.pages, pos: {}};
+  const positions = (r.layout && r.layout.positions) || {};
+  const missing = [];
+  for (const p of S.pages) {
+    const q = positions[p.id];
+    if (Array.isArray(q) && Number.isFinite(q[0]) && Number.isFinite(q[1])) S.pos[p.id] = {x: q[0], y: q[1]};
+    else missing.push(p);
+  }
+  if (missing.length === S.pages.length) S.pos = autoLayout(S);
+  else for (const p of missing) S.pos[p.id] = spotNear(p);
+  savedText = serialize(S);
+  undoStack = []; redoStack = []; snapKey = null; dirty = false; saveErr = false; selEdge = null;
+  if (keep) { for (const id of [...sel]) if (!S.pages.some(p => p.id === id)) sel.delete(id); }
+  else sel.clear();
+  syncTitle();
+  history.replaceState(null, '', '#' + encodeURIComponent(bookName(book)));
+  try { localStorage.setItem('lastBook', bookName(book)); } catch (e) {}
+  setSave('', 'Saved');
+  touch({panel: true, save: false});
+  if (!keep) {
+    let v = null;
+    try { v = JSON.parse(localStorage.getItem('view:' + bookName(book))); } catch (e) {}
+    if (v && [v.x, v.y, v.k].every(Number.isFinite)) { view = {x: v.x, y: v.y, k: clamp(v.k, .1, 2)}; applyView(); }
+    else fit();
+  }
+  if (parsed.warn.length) toast(parsed.warn.join(' '), {ms: 9000});
+}
+
+// A page added to the text by hand has no place on the map: it goes to the right of the first page that leads to it.
+function spotNear(p) {
+  const from = S.pages.find(q => S.pos[q.id] && q.choices.some(c => c.target === p.id));
+  if (from) return freeSpot(S.pos[from.id].x + COLW, S.pos[from.id].y, nodeH(p));
+  let x = 0, y = 0;
+  for (const q of S.pages) { const a = S.pos[q.id]; if (a) { x = Math.min(x, a.x); y = Math.max(y, a.y + nodeH(q) + 90); } }
+  return freeSpot(x, y, nodeH(p));
+}
+function freeSpot(x, y, h) {
+  for (let guard = 0; guard < 1000; guard++) {
+    const hit = S.pages.find(q => {
+      const a = S.pos[q.id];
+      return a && x < a.x + W + 30 && x + W + 30 > a.x && y < a.y + nodeH(q) + GAPY && y + h + GAPY > a.y;
+    });
+    if (!hit) break;
+    y = S.pos[hit.id].y + nodeH(hit) + GAPY;
+  }
+  return {x: Math.round(x), y: Math.round(y)};
+}
+
+// ---------- drawing ----------
+let renderQueued = false;
+function scheduleRender() {
+  if (renderQueued) return;
+  renderQueued = true;
+  requestAnimationFrame(() => { renderQueued = false; render(); });
+}
+// Called when the model changes. panel: rebuild the side panel from scratch (text fields lose focus).
+function touch({panel: full = false, save: sv = true} = {}) {
+  A = analyze(S);
+  if (searchQ) runSearch(false);
+  scheduleRender();
+  if (full) renderPanel(); else panelBits();
+  renderBar();
+  if (sv) markDirty();
+}
+function render() { renderNodes(); renderEdges(); }
+
+function snippet(text) {
+  const t = plain(text);
+  return t.length > 150 ? t.slice(0, 150) + '…' : t;
+}
+function renderNodes() {
+  let h = '';
+  S.pages.forEach((p, n) => {
+    const q = S.pos[p.id], f = A.flags.get(p.id);
+    const cls = ['node'];
+    let badge = '';
+    if (n === 0) { cls.push('start'); badge += '<span class="n-badge b-start">START</span>'; }
+    else if (f.has('unreachable')) { cls.push('lost'); badge += '<span class="n-badge b-lost" title="This page cannot be reached from the start">ORPHAN</span>'; }
+    if (p.end) { cls.push('end'); badge += '<span class="n-badge b-end">END</span>'; }
+    else if (f.has('deadend')) { if (!f.has('unreachable')) cls.push('half'); badge += '<span class="n-badge b-half" title="No choices, and not marked as an ending">DEAD END</span>'; }
+    if (sel.has(p.id)) cls.push('sel');
+    if (hits) cls.push(hits.includes(p.id) ? 'hit' : 'dim');
+    if (fresh === p.id) cls.push('fresh');
+    const sn = snippet(p.text);
+    h += `<div class="${cls.join(' ')}" data-id="${esc(p.id)}" style="left:${q.x}px;top:${q.y}px">`
+      + '<span class="n-in"></span>'
+      + `<div class="n-head"><span class="n-id${p.label ? '' : ' only'}">${esc(p.id)}</span>`
+      + `<span class="n-label">${esc(p.label)}</span>${badge}</div>`
+      + (hasPic(p.id) ? '<div class="n-pic"></div>' : '')
+      + `<div class="n-snip${sn ? '' : ' none'}"><span>${sn ? esc(sn) : 'empty page'}</span></div>`
+      + p.choices.map((c, i) => `<div class="n-ch" data-i="${i}" title="${esc(c.text)}">`
+        + `<span class="t${c.text ? '' : ' none'}">${c.text ? esc(c.text) : 'choice without text'}</span>`
+        + `<span class="port${A.byId.has(c.target) ? '' : ' open'}" title="Drag onto a page to link it. Drop on an empty spot to open a new page."></span></div>`).join('')
+      + (p.choices.length ? '<div class="n-foot"></div>' : '')
+      + '</div>';
+  });
+  nodesEl.innerHTML = h;
+  nodeEls = new Map(S.pages.map((p, i) => [p.id, nodesEl.children[i]]));
+  for (const p of S.pages) if (hasPic(p.id)) nodeEls.get(p.id).querySelector('.n-pic').appendChild(cardPic(p.id));
+  fresh = null;
+  const empty = $('#empty');
+  empty.hidden = !book || S.pages.length > 0;
+  if (!empty.hidden) empty.innerHTML = '<div>This book has no pages yet.<br>Double-click an empty spot or press “+ Page”.</div>';
+}
+const portXY = (p, i) => { const q = S.pos[p.id]; return {x: q.x + W, y: q.y + B + HEAD + (hasPic(p.id) ? PIC : 0) + SNIP + i * ROW + ROW / 2}; };
+const inXY = p => { const q = S.pos[p.id]; return {x: q.x - 3, y: q.y + B + HEAD / 2}; };
+function curve(a, b) {
+  const dx = b.x - a.x;
+  const c = dx > 0 ? clamp(dx * .5, 40, 170) : Math.min(240, 70 + Math.abs(dx) * .25);
+  return `M${a.x},${a.y} C${a.x + c},${a.y} ${b.x - c},${b.y} ${b.x},${b.y}`;
+}
+function renderEdges() {
+  const layers = {faint: '', plain: '', in: '', out: '', pick: ''};
+  for (const p of S.pages) {
+    p.choices.forEach((c, i) => {
+      const t = A.byId.get(c.target);
+      if (!t) return;
+      let kind = 'plain';
+      if (selEdge && selEdge.id === p.id && selEdge.i === i) kind = 'pick';
+      else if (sel.has(p.id)) kind = 'out';
+      else if (sel.has(t.id)) kind = 'in';
+      else if (sel.size) kind = 'faint';
+      const d = curve(portXY(p, i), inXY(t));
+      layers[kind] += `<g class="edge ${kind}" data-id="${esc(p.id)}" data-i="${i}">`
+        + `<path class="vis" d="${d}" marker-end="url(#arrow)"/><path class="hitp" d="${d}"/></g>`;
+    });
+  }
+  let temp = '';
+  if (drag && drag.type === 'link' && drag.moved) {
+    temp = `<path id="temp" d="${curve(portXY(A.byId.get(drag.id), drag.i), drag.at)}" marker-end="url(#arrow)"/>`;
+  }
+  eg.innerHTML = layers.faint + layers.plain + layers.in + layers.out + layers.pick + temp;
+}
+function renderBar() {
+  $('#stats').textContent = book ? `${count(S.pages.length, 'page')} · ${count(A.ends, 'ending')} · ${count(A.words, 'word')}` : '';
+  const b = $('#b-iss'), n = A.issues.length;
+  b.hidden = !book;
+  b.className = n ? 'has' : 'none';
+  b.textContent = n ? `⚠ ${count(n, 'warning')}` : '✓ No warnings';
+  $('#b-undo').disabled = !undoStack.length;
+  $('#b-redo').disabled = !redoStack.length;
+  for (const id of ['b-add', 'b-layout', 'b-fit', 'b-read', 'b-build']) $('#' + id).disabled = !book;
+}
+
+// ---------- view ----------
+let viewTimer = null, anim = null;
+function applyView() {
+  nodesEl.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.k})`;
+  eg.setAttribute('transform', `translate(${view.x},${view.y}) scale(${view.k})`);
+  const g = 24 * view.k * (view.k < .45 ? 4 : view.k < .9 ? 2 : 1);
+  stage.style.backgroundSize = `${g}px ${g}px`;
+  stage.style.backgroundPosition = `${view.x}px ${view.y}px`;
+  $('#z-val').textContent = Math.round(view.k * 100) + '%';
+  clearTimeout(viewTimer);
+  viewTimer = setTimeout(() => {
+    if (book) try { localStorage.setItem('view:' + bookName(book), JSON.stringify(view)); } catch (e) {}
+  }, 400);
+}
+function glide(to) {
+  cancelAnimationFrame(anim);
+  const from = {...view}, t0 = performance.now();
+  const step = now => {
+    const t = clamp((now - t0) / 220, 0, 1), e = 1 - Math.pow(1 - t, 3);
+    view = {x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e, k: from.k + (to.k - from.k) * e};
+    applyView();
+    if (t < 1) anim = requestAnimationFrame(step);
+  };
+  anim = requestAnimationFrame(step);
+}
+function fit(animate) {
+  const r = stage.getBoundingClientRect();
+  let to = {x: 60, y: 60, k: 1};
+  if (S.pages.length) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const p of S.pages) {
+      const q = S.pos[p.id];
+      x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x + W); y1 = Math.max(y1, q.y + nodeH(p));
+    }
+    const k = clamp(Math.min((r.width - 100) / (x1 - x0), (r.height - 100) / (y1 - y0)), .1, 1);
+    to = {k, x: (r.width - (x0 + x1) * k) / 2, y: (r.height - (y0 + y1) * k) / 2};
+  }
+  if (animate) glide(to); else { cancelAnimationFrame(anim); view = to; applyView(); }
+}
+function zoomAt(cx, cy, factor) {
+  cancelAnimationFrame(anim);
+  const k = clamp(view.k * factor, .1, 2);
+  view = {k, x: cx - (cx - view.x) * k / view.k, y: cy - (cy - view.y) * k / view.k};
+  applyView();
+}
+function zoomBy(factor) { const r = stage.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, factor); }
+function centerOn(id) {
+  const q = S.pos[id], p = A.byId.get(id), r = stage.getBoundingClientRect();
+  const k = view.k < .5 ? .85 : view.k;
+  glide({k, x: r.width / 2 - (q.x + W / 2) * k, y: r.height / 2 - (q.y + nodeH(p) / 2) * k});
+}
+function focusNode(id, edgeI) {
+  if (!A.byId.has(id)) return;
+  sel.clear(); sel.add(id);
+  selEdge = edgeI == null ? null : {id, i: edgeI};
+  scheduleRender(); renderPanel(); centerOn(id);
+}
+const toWorld = e => {
+  const r = stage.getBoundingClientRect();
+  return {x: (e.clientX - r.left - view.x) / view.k, y: (e.clientY - r.top - view.y) / view.k};
+};
+
+// ---------- actions ----------
+function addPage(at, {label = '', select = true} = {}) {
+  const id = freeId(new Set(S.pages.map(p => p.id)));
+  const p = {id, label, text: '', end: false, choices: []};
+  S.pages.push(p);
+  S.pos[id] = {x: Math.round(at.x), y: Math.round(at.y)};
+  fresh = id;
+  if (select) { sel.clear(); sel.add(id); selEdge = null; }
+  return p;
+}
+function newPageAtCenter() {
+  if (!book) return;
+  const r = stage.getBoundingClientRect();
+  const c = {x: (r.width / 2 - view.x) / view.k - W / 2, y: (r.height / 2 - view.y) / view.k - 40};
+  snap();
+  addPage(freeSpot(c.x, c.y, nodeH({choices: []})));
+  touch({panel: true});
+  $('#p-label').focus();
+}
+function deletePages(ids) {
+  ids = ids.filter(id => A.byId.has(id));
+  if (!ids.length) return;
+  snap();
+  const gone = new Set(ids);
+  S.pages = S.pages.filter(p => !gone.has(p.id));
+  for (const p of S.pages) for (const c of p.choices) if (gone.has(c.target)) c.target = '';
+  for (const id of ids) { delete S.pos[id]; sel.delete(id); }
+  selEdge = null;
+  touch({panel: true});
+  toast(ids.length === 1 ? `Page “${ids[0]}” deleted.` : `${ids.length} pages deleted.`, {action: 'Undo', fn: undo});
+}
+function setTarget(id, i, target) {
+  const c = A.byId.get(id).choices[i];
+  if (c.target === target) return;
+  snap();
+  c.target = target;
+  touch({panel: true});
+}
+// Opens a new page for a choice and links the choice to it. Without at, a free spot right of the page is found.
+function linkNewPage(id, i, at) {
+  const p = A.byId.get(id), c = p.choices[i];
+  snap();
+  const h = nodeH({choices: []});
+  const spot = at || freeSpot(S.pos[id].x + COLW, portXY(p, i).y - B - HEAD / 2, h);
+  const q = addPage(spot, {label: c.text, select: false});
+  c.target = q.id;
+  touch({panel: true});
+  return q;
+}
+function addChoice(p) {
+  snap();
+  p.choices.push({text: '', target: ''});
+  touch({panel: true});
+  const el = panel.querySelector(`.ch[data-i="${p.choices.length - 1}"] .ch-text`);
+  if (el) el.focus();
+}
+// Ids are file names too: letters, digits, "-" and "_". Accented letters lose their accents ("şato" -> "sato").
+function cleanId(s) {
+  return s.trim().replace(/ı/g, 'i').replace(/ß/g, 'ss').normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, '-').replace(/[^A-Za-z0-9_-]/g, '');
+}
+function renameId(p, raw) {
+  const id = cleanId(raw);
+  if (id === p.id) return true;
+  if (!id) { toast('The id cannot be empty. Use letters, digits and hyphens.'); return false; }
+  if (A.byId.has(id)) { toast(`The id “${id}” is already used by another page.`); return false; }
+  snap();
+  const old = p.id;
+  for (const q of S.pages) for (const c of q.choices) if (c.target === old) c.target = id;
+  p.id = id;
+  S.pos[id] = S.pos[old]; delete S.pos[old];
+  if (sel.delete(old)) sel.add(id);
+  if (selEdge && selEdge.id === old) selEdge.id = id;
+  touch({panel: true});
+  if (ownsPic(old)) picOp({op: 'rename', name: old, to: id});
+  return true;
+}
+function arrange() {
+  if (!S.pages.length) return;
+  snap();
+  S.pos = autoLayout(S);
+  touch();
+  fit(true);
+  toast('The pages were arranged again.', {action: 'Undo', fn: undo});
+}
+
+// ---------- side panel ----------
+let panelMode = 'book';
+function onlySel() { return sel.size === 1 ? A.byId.get([...sel][0]) : null; }
+function renderPanel() {
+  if (!book) { panel.innerHTML = ''; return; }
+  const p = onlySel();
+  if (p) { panelMode = 'page'; pagePanel(p); }
+  else if (sel.size > 1) { panelMode = 'multi'; multiPanel(); }
+  else { panelMode = 'book'; bookPanel(); }
+}
+function pagePanel(p) {
+  const first = S.pages[0] === p;
+  const opts = c => {
+    let h = '<option value="">— not linked —</option><option value="+">+ open a new page and link it</option>';
+    if (c.target && !A.byId.has(c.target)) h += `<option value="${esc(c.target)}" selected>⚠ ${esc(c.target)} (no such page)</option>`;
+    for (const q of S.pages) {
+      h += `<option value="${esc(q.id)}"${q.id === c.target ? ' selected' : ''}>${esc(q.id)}${q.label ? ' — ' + esc(q.label) : ''}</option>`;
+    }
+    return h;
+  };
+  panel.innerHTML = `
+    <div class="p-top">
+      <input id="p-id" class="mono" value="${esc(p.id)}" spellcheck="false" autocomplete="off"
+        title="The page’s id. Choices point to the page by this name, and the page’s picture in images/ carries it too.">
+      ${first ? '<span class="tag t-start">Start page</span>' : '<button id="p-start" title="Make the book start on this page">Make start</button>'}
+      <span class="grow"></span>
+      <button id="p-read" title="Try the book by reading it from this page">▶ Read</button>
+      <button id="p-del" class="danger" title="Delete the page (Delete)">Delete</button>
+    </div>
+    <label class="fld"><span class="lbl">Label <i>shown on the map only</i></span>
+      <input id="p-label" value="${esc(p.label)}" autocomplete="off" lang="${esc(lang)}"></label>
+    <div class="pic" id="p-pic" data-name="${esc(p.id)}" data-page="1"><span class="lbl">Picture <i>goes at the top of the page</i></span><div class="pic-in">${picBox(p.id, true)}</div></div>
+    <label class="fld"><span class="lbl">Text <i id="p-words"></i></span>
+      <textarea id="p-text" lang="${esc(lang)}" spellcheck="true" placeholder="Write what happens on this page. Every line is a paragraph."></textarea></label>
+    <label class="chk"><input type="checkbox" id="p-end"${p.end ? ' checked' : ''}> This page is an ending <i>“${esc(endText(lang))}” is printed under the text</i></label>
+    <h3>Choices</h3>
+    <div id="p-ch">${p.choices.map((c, i) => `
+      <div class="ch${selEdge && selEdge.id === p.id && selEdge.i === i ? ' pick' : ''}${A.byId.has(c.target) ? '' : ' open'}" data-i="${i}">
+        <input class="ch-text" value="${esc(c.text)}" placeholder="Choice text" autocomplete="off" lang="${esc(lang)}">
+        <div class="ch-row"><span class="arrow">→</span><select class="ch-target" title="Which page does this choice lead to?">${opts(c)}</select>
+          <button class="ch-go" title="Go to the page it leads to"${A.byId.has(c.target) ? '' : ' disabled'}>Go</button>
+          <button class="ch-up" title="Move up"${i === 0 ? ' disabled' : ''}>↑</button>
+          <button class="ch-down" title="Move down"${i === p.choices.length - 1 ? ' disabled' : ''}>↓</button>
+          <button class="ch-del danger" title="Delete the choice">×</button></div>
+      </div>`).join('')}</div>
+    <button id="p-add">+ Add a choice</button>
+    <h3>Choices that lead here</h3>
+    <div id="p-in" class="chips"></div>
+    <div id="p-iss"></div>`;
+  $('#p-text').value = p.text;
+  growText();
+  panelBits();
+}
+// The text field grows as you type; once you resize it by its corner, that height is kept.
+let textH = null;
+function growText() {
+  const ta = $('#p-text');
+  if (!ta) return;
+  if (ta.dataset.auto && Math.abs(ta.offsetHeight - ta.dataset.auto) > 2) textH = ta.offsetHeight;
+  if (!textH) {
+    const top = panel.scrollTop;
+    ta.style.height = 'auto';
+    ta.style.height = clamp(ta.scrollHeight + 2, 190, Math.max(260, innerHeight * .46)) + 'px';
+    panel.scrollTop = top;
+  } else ta.style.height = textH + 'px';
+  ta.dataset.auto = ta.offsetHeight;
+}
+function issueList(list, withId) {
+  return `<div class="chips">${list.map(s => `<button class="chip w" data-go="${esc(s.id)}"${s.i == null ? '' : ` data-i="${s.i}"`}>`
+    + `${withId ? `<b>${esc(s.id)}</b>` : '<b>⚠</b>'}<span>${esc(s.msg)}</span></button>`).join('')}</div>`;
+}
+// The small parts that change while typing; the text fields are left alone.
+function panelBits() {
+  if (panelMode === 'book') {
+    const el = $('#b-isslist');
+    if (!el) return bookPanel();
+    el.innerHTML = A.issues.length ? issueList(A.issues, true)
+      : '<div class="okline">✓ Every page can be reached, and every choice leads to a page.</div>';
+    return;
+  }
+  const p = onlySel();
+  if (panelMode !== 'page' || !p || !$('#p-words')) return;
+  $('#p-words').textContent = count(wordCount(p.text), 'word');
+  const inc = A.incoming.get(p.id);
+  $('#p-in').innerHTML = inc.length
+    ? inc.map(e => { const c = A.byId.get(e.id).choices[e.i]; return `<button class="chip" data-go="${esc(e.id)}" data-i="${e.i}"><b>${esc(e.id)}</b><span>${c.text ? esc(c.text) : '<i>choice without text</i>'}</span></button>`; }).join('')
+    : `<span class="muted small">${S.pages[0] === p ? 'None. This is the start page; the book opens here.' : 'None. Drag the dot of a choice on another page onto this page.'}</span>`;
+  const mine = A.issues.filter(s => s.id === p.id);
+  $('#p-iss').innerHTML = mine.length ? '<h3>Warnings</h3>' + issueList(mine, false) : '';
+}
+function multiPanel() {
+  panel.innerHTML = `<h2>${sel.size} pages selected</h2>
+    <p class="muted">Drag one of them and they all move together. Click a single page to edit it.</p>
+    <button id="m-del" class="danger">Delete the selected pages</button>`;
+}
+let infoOpen = false;
+function bookPanel() {
+  panel.innerHTML = `<h2 id="b-title">${esc(book.title)}</h2>
+    <div class="muted small">${esc(bookName(book))}</div>
+    <h3>Checks</h3>
+    <div id="b-isslist"></div>
+    <h3>Cover</h3>
+    <div class="pic cover" id="p-pic" data-name="cover"><div class="pic-in">${picBox('cover', false)}</div></div>
+    <p class="muted small">The title and the author are printed on the picture when the book is compiled: choose a picture without text, with a calm upper part.</p>
+    <details id="b-info"${infoOpen ? ' open' : ''}><summary>Book details (metadata)</summary>
+      <p class="muted small">The top of the text file. Every line reads “@key value”: <b>@title</b>, <b>@author</b>, <b>@language</b> (such as en or tr; for spell-checking and the ending text), <b>@series</b>, <b>@series-index</b> (number in the series), <b>@note</b> (a line under the author on the title page), <b>@description</b> (the blurb; every line is a paragraph). Lines starting with “#” are comments.</p>
+      <textarea id="b-meta" spellcheck="false" autocomplete="off"></textarea>
+      <p id="b-meta-err" class="small" style="color:var(--bad)" hidden>Without an “@title” line the book cannot be opened. Changes here are not saved until that line is back.</p>
+    </details>
+    <h3>How to use</h3>
+    <ul class="help">
+      <li><b>New page:</b> double-click an empty spot on the map.</li>
+      <li><b>Edit:</b> click a page; you write its text and choices here, on the right.</li>
+      <li><b>Link:</b> drag the dot to the right of a choice and drop it on another page. Drop it on an empty spot to open a new page and link it.</li>
+      <li><b>Unlink:</b> click an arrow and press Delete.</li>
+      <li><b>Move:</b> drag a page. Shift-click, or Shift-drag across an empty spot, to select several pages.</li>
+      <li><b>Look around:</b> drag an empty spot; the mouse wheel zooms.</li>
+      <li><b>Delete:</b> select a page and press Delete. Ctrl+Z brings it back.</li>
+      <li>Every change is written to the text file as you go.</li>
+      <li><b>Pictures:</b> drag a picture file onto a page’s card or onto the picture field on the right. For the cover, use the “Cover” field above.</li>
+      <li><b>Book:</b> “Compile” writes the EPUB into the book’s output/ folder.</li>
+    </ul>`;
+  $('#b-meta').value = S.head;
+  $('#b-info').addEventListener('toggle', e => {
+    infoOpen = e.target.open;
+    // Skip the comment lines at the top of the file: show the first "@" line.
+    const ta = $('#b-meta'), k = ta.value.split('\n').findIndex(l => l.startsWith('@'));
+    if (infoOpen && k > 0) ta.scrollTop = (k - 1) * parseFloat(getComputedStyle(ta).lineHeight);
+  });
+  panelBits();
+}
+
+panel.addEventListener('input', e => {
+  const p = onlySel(), t = e.target;
+  if (t.id === 'b-meta') {   // metadata: the part before the first page; a page-starting "@@" cannot go here
+    const head = t.value.split('\n').filter(l => !l.startsWith('@@')).join('\n').replace(/\s+$/, '');
+    // The editor would not open a text without "@title" again; while that line is missing, nothing is written.
+    $('#b-meta-err').hidden = !!bookTitle(head);
+    if (!bookTitle(head)) return;
+    snap('head');
+    S.head = head;
+    syncTitle();
+    return touch();
+  }
+  if (!p) return;
+  if (t.id === 'p-label') { snap('label:' + p.id); p.label = t.value.replace(/\s+/g, ' ').trim(); touch(); }
+  else if (t.id === 'p-text') { snap('text:' + p.id); p.text = t.value; growText(); touch(); }
+  else if (t.classList.contains('ch-text')) {
+    const i = +t.closest('.ch').dataset.i;
+    snap('ch:' + p.id + ':' + i);
+    p.choices[i].text = t.value.replace(/\s+/g, ' ').trim();
+    touch();
+  }
+});
+panel.addEventListener('change', e => {
+  const p = onlySel(), t = e.target;
+  if (t.classList.contains('pic-alt')) return picOp({op: 'caption', name: t.closest('.pic').dataset.name, caption: t.value}, {draw: false});
+  if (!p) return;
+  if (t.id === 'p-id') { renameId(p, t.value); t.value = p.id; }
+  else if (t.id === 'p-end') { snap(); p.end = t.checked; touch(); }
+  else if (t.classList.contains('ch-target')) {
+    const i = +t.closest('.ch').dataset.i;
+    if (t.value === '+') linkNewPage(p.id, i);
+    else setTarget(p.id, i, t.value);
+  }
+});
+panel.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.matches('#p-id, #p-label, .ch-text, .pic-alt')) { e.preventDefault(); e.target.blur(); }
+});
+panel.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.go != null) return focusNode(b.dataset.go, b.dataset.i == null ? null : +b.dataset.i);
+  if (b.id === 'm-del') return deletePages([...sel]);
+  if (b.dataset.pic) {
+    const name = b.closest('.pic').dataset.name;
+    if (b.dataset.pic === 'add') return pickFile(name);
+    return picOp({op: 'remove', name}).then(ok => ok && toast((name === 'cover' ? 'Cover' : 'Picture') + ' removed. The file is kept in backups/images/.'));
+  }
+  const p = onlySel();
+  if (!p) return;
+  if (b.id === 'p-del') return deletePages([p.id]);
+  if (b.id === 'p-read') return openReader(p.id);
+  if (b.id === 'p-add') return addChoice(p);
+  if (b.id === 'p-start') {
+    snap();
+    S.pages = [p, ...S.pages.filter(q => q !== p)];
+    return touch({panel: true});
+  }
+  const row = b.closest('.ch');
+  if (!row) return;
+  const i = +row.dataset.i;
+  if (b.classList.contains('ch-go')) return focusNode(p.choices[i].target);
+  snap();
+  selEdge = null;
+  if (b.classList.contains('ch-del')) p.choices.splice(i, 1);
+  else {
+    const j = b.classList.contains('ch-up') ? i - 1 : i + 1;
+    [p.choices[i], p.choices[j]] = [p.choices[j], p.choices[i]];
+  }
+  touch({panel: true});
+});
+
+// ---------- mouse: drag and drop ----------
+let lastClick = {t: 0, id: null, x: 0, y: 0};
+function commitField() {
+  const a = document.activeElement;
+  if (a && a !== document.body && (panel.contains(a) || a.id === 'search')) a.blur();
+}
+stage.addEventListener('pointerdown', e => {
+  if (!book || drag || e.target.closest('#zoom')) return;
+  commitField();
+  const base = {sx: e.clientX, sy: e.clientY, moved: false, pid: e.pointerId};
+  const nodeEl = e.target.closest('.node'), port = e.target.closest('.port'), edgeEl = e.target.closest('.edge');
+  if (e.button === 1) drag = {...base, type: 'pan', vx: view.x, vy: view.y};
+  else if (e.button !== 0) return;
+  else if (port) drag = {...base, type: 'link', id: nodeEl.dataset.id, i: +port.parentNode.dataset.i, at: toWorld(e), drop: null};
+  else if (nodeEl) {
+    const id = nodeEl.dataset.id, multi = e.shiftKey || e.ctrlKey || e.metaKey;
+    drag = {...base, type: 'node', id, multi, was: sel.has(id), start: null};
+    if (multi) { if (sel.has(id)) sel.delete(id); else sel.add(id); }
+    else if (!sel.has(id)) { sel.clear(); sel.add(id); }
+    selEdge = null;
+    scheduleRender(); renderPanel();
+  }
+  else if (edgeEl) {
+    drag = {...base, type: 'edge'};
+    sel.clear(); sel.add(edgeEl.dataset.id);
+    selEdge = {id: edgeEl.dataset.id, i: +edgeEl.dataset.i};
+    scheduleRender(); renderPanel();
+  }
+  else if (e.shiftKey) drag = {...base, type: 'band', a: toWorld(e)};
+  else drag = {...base, type: 'pan', vx: view.x, vy: view.y};
+  stage.setPointerCapture(e.pointerId);
+  if (e.button === 1) e.preventDefault();
+});
+stage.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.pid) return;
+  const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+  if (!drag.moved) {
+    if (Math.hypot(dx, dy) < 4) return;
+    drag.moved = true;
+    if (drag.type === 'pan') { cancelAnimationFrame(anim); stage.classList.add('panning'); }
+    if (drag.type === 'link') stage.classList.add('linking');
+    if (drag.type === 'node') {
+      if (!sel.has(drag.id)) sel.add(drag.id);
+      snap();
+      drag.start = new Map([...sel].map(id => [id, {...S.pos[id]}]));
+      scheduleRender();
+    }
+  }
+  if (drag.type === 'pan') { view.x = drag.vx + dx; view.y = drag.vy + dy; applyView(); }
+  else if (drag.type === 'node') {
+    // While dragging, the cards are not redrawn from scratch; only their places and the arrows are updated.
+    for (const [id, a] of drag.start) {
+      const q = S.pos[id] = {x: Math.round(a.x + dx / view.k), y: Math.round(a.y + dy / view.k)};
+      const el = nodeEls.get(id);
+      if (el) { el.style.left = q.x + 'px'; el.style.top = q.y + 'px'; }
+    }
+    renderEdges();
+  }
+  else if (drag.type === 'link') {
+    drag.at = toWorld(e);
+    const over = document.elementFromPoint(e.clientX, e.clientY);
+    const nodeEl = over && over.closest('.node');
+    drag.drop = nodeEl ? nodeEl.dataset.id : null;
+    for (const el of nodesEl.querySelectorAll('.drop')) el.classList.remove('drop');
+    if (nodeEl) nodeEl.classList.add('drop');
+    renderEdges();
+  }
+  else if (drag.type === 'band') {
+    const r = stage.getBoundingClientRect();
+    const x = Math.min(drag.sx, e.clientX) - r.left, y = Math.min(drag.sy, e.clientY) - r.top;
+    Object.assign(bandEl.style, {left: x + 'px', top: y + 'px', width: Math.abs(dx) + 'px', height: Math.abs(dy) + 'px'});
+    bandEl.hidden = false;
+    drag.b = toWorld(e);
+  }
+});
+function endDrag(e, cancelled) {
+  if (!drag || (e && e.pointerId !== drag.pid)) return;
+  const d = drag;
+  drag = null;
+  stage.classList.remove('panning', 'linking');
+  bandEl.hidden = true;
+  if (d.type === 'link') {
+    if (d.moved && !cancelled) {
+      if (d.drop && A.byId.has(d.drop)) setTarget(d.id, d.i, d.drop);
+      else linkNewPage(d.id, d.i, {x: d.at.x, y: d.at.y - B - HEAD / 2});
+    } else if (!d.moved) {
+      sel.clear(); sel.add(d.id);
+      selEdge = A.byId.has(A.byId.get(d.id).choices[d.i].target) ? {id: d.id, i: d.i} : null;
+      renderPanel();
+    }
+    scheduleRender();
+  }
+  else if (d.type === 'node') {
+    if (d.moved) {
+      if (cancelled) { for (const [id, a] of d.start) S.pos[id] = a; undoStack.pop(); scheduleRender(); renderBar(); }
+      else touch();
+    } else {
+      if (!d.multi && d.was && sel.size > 1) { sel.clear(); sel.add(d.id); scheduleRender(); renderPanel(); }
+      const now = Date.now();
+      if (lastClick.id === d.id && now - lastClick.t < 400) { const ta = $('#p-text'); if (ta) ta.focus(); }
+      lastClick = {t: now, id: d.id, x: d.sx, y: d.sy};
+    }
+  }
+  else if (d.type === 'band') {
+    if (d.moved && d.b && !cancelled) {
+      const x0 = Math.min(d.a.x, d.b.x), x1 = Math.max(d.a.x, d.b.x), y0 = Math.min(d.a.y, d.b.y), y1 = Math.max(d.a.y, d.b.y);
+      for (const p of S.pages) {
+        const q = S.pos[p.id];
+        if (q.x < x1 && q.x + W > x0 && q.y < y1 && q.y + nodeH(p) > y0) sel.add(p.id);
+      }
+      selEdge = null;
+      scheduleRender(); renderPanel();
+    }
+  }
+  else if (d.type === 'pan' && !d.moved && e && e.button === 0) {
+    const now = Date.now();
+    if (lastClick.id === null && now - lastClick.t < 400 && Math.hypot(d.sx - lastClick.x, d.sy - lastClick.y) < 6) {
+      const w = toWorld(e);
+      snap();
+      addPage({x: w.x - W / 2, y: w.y - HEAD / 2});
+      touch({panel: true});
+      $('#p-label').focus();
+      lastClick = {t: 0, id: null, x: 0, y: 0};
+      return;
+    }
+    lastClick = {t: now, id: null, x: d.sx, y: d.sy};
+    if (sel.size || selEdge) { sel.clear(); selEdge = null; scheduleRender(); renderPanel(); }
+  }
+}
+stage.addEventListener('pointerup', e => endDrag(e, false));
+stage.addEventListener('pointercancel', e => endDrag(e, true));
+stage.addEventListener('wheel', e => {
+  if (!book) return;
+  e.preventDefault();
+  const r = stage.getBoundingClientRect();
+  const dy = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 300 : 1);
+  zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-dy * (e.ctrlKey ? .01 : .0016)));
+}, {passive: false});
+stage.addEventListener('auxclick', e => e.preventDefault());
+
+// ---------- keyboard ----------
+addEventListener('keydown', e => {
+  const typing = e.target.matches && e.target.matches('input, textarea, select');
+  const mod = e.ctrlKey || e.metaKey;
+  const key = e.key.toLowerCase();
+  if (mod && key === 's') { e.preventDefault(); commitField(); if (dirty) save(); return; }
+  if (!dlg.hidden) { if (e.key === 'Escape' && dlg.dataset.closable === '1') closeDialog(); return; }
+  if (!reader.hidden) {
+    if (e.key === 'Escape') closeReader();
+    else if (e.key === 'Backspace' || e.key === 'ArrowLeft') readerBack();
+    return;
+  }
+  if (mod && key === 'f') { e.preventDefault(); $('#search').focus(); $('#search').select(); return; }
+  if (e.key === 'Escape') {
+    if (drag) return endDrag(null, true);
+    if (typing) return e.target.blur();
+    if (sel.size || selEdge) { sel.clear(); selEdge = null; scheduleRender(); renderPanel(); }
+    return;
+  }
+  if (typing) return;
+  if (mod && key === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
+  else if (mod && key === 'y') { e.preventDefault(); redo(); }
+  else if (e.key === 'Delete' || e.key === 'Backspace') {
+    e.preventDefault();
+    if (selEdge) { const s = selEdge; selEdge = null; setTarget(s.id, s.i, ''); scheduleRender(); }
+    else if (sel.size) deletePages([...sel]);
+  }
+});
+
+// ---------- search ----------
+function runSearch(jump) {
+  const q = lower(searchQ.trim());
+  if (!q) { hits = null; hitAt = -1; $('#found').textContent = ''; return; }
+  hits = S.pages.filter(p => lower([p.id, p.label, p.text, ...p.choices.map(c => c.text)].join('\n')).includes(q)).map(p => p.id);
+  if (!hits.length) { hitAt = -1; $('#found').textContent = 'none'; return; }
+  if (jump) { hitAt = (hitAt + 1) % hits.length; focusNode(hits[hitAt]); }
+  else hitAt = clamp(hitAt, -1, hits.length - 1);
+  $('#found').textContent = hitAt >= 0 ? `${hitAt + 1}/${hits.length}` : count(hits.length, 'page');
+}
+$('#search').addEventListener('input', e => { searchQ = e.target.value; hitAt = -1; runSearch(false); scheduleRender(); });
+$('#search').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); runSearch(true); }
+  else if (e.key === 'Escape') { e.stopPropagation(); e.target.value = ''; searchQ = ''; runSearch(false); scheduleRender(); e.target.blur(); }
+});
+
+// ---------- reading ----------
+let trail = [];
+const fmt = t => esc(t).replace(/&lt;(\/?)i&gt;/g, '<$1i>');
+function openReader(id) {
+  if (!book || !S.pages.length) return;
+  commitField();
+  trail = [id && A.byId.has(id) ? id : S.pages[0].id];
+  reader.hidden = false;
+  drawReader();
+}
+function closeReader() { reader.hidden = true; reader.innerHTML = ''; }
+function readerBack() { if (trail.length > 1) { trail.pop(); drawReader(); } }
+function drawReader() {
+  const p = A.byId.get(trail[trail.length - 1]);
+  const ps = paraBlocks(p.text);
+  let nav = '';
+  if (p.choices.length) {
+    nav = p.choices.map(c => A.byId.has(c.target)
+      ? `<button data-to="${esc(c.target)}">${fmt(c.text || 'choice without text')}</button>`
+      : `<button disabled>${fmt(c.text || 'choice without text')} (not linked)</button>`).join('');
+  } else {
+    nav = (trail.length > 1 ? '<button data-act="back">← Back to the last choice</button>' : '')
+      + '<button data-act="restart">↺ Start over</button>';
+  }
+  reader.innerHTML = `<div class="r-bar">
+      <button data-act="back"${trail.length > 1 ? '' : ' disabled'} title="Previous page (←)">← Back</button>
+      <button data-act="restart">↺ Start over</button>
+      <span class="r-where">Step ${trail.length} · <span class="mono">${esc(p.id)}</span>${p.label ? ' · ' + esc(p.label) : ''}</span>
+      <span class="grow"></span>
+      <button data-act="edit" title="Close the reader and open this page on the map">Edit this page</button>
+      <button data-act="close" title="Close (Esc)">Close</button>
+    </div>
+    <div class="r-page" lang="${esc(lang)}">
+      ${hasPic(p.id) ? `<div class="r-pic"><img src="${picUrl(p.id, false)}" alt="${esc(pics.captions[p.id] || '')}"></div>` : ''}
+      ${ps.length ? ps.map(b => `<p${b.sect ? ' class="sect"' : ''}>${fmt(b.t)}</p>`).join('') : '<p class="blank">This page has not been written yet.</p>'}
+      ${p.end ? `<p class="end">${esc(endText(lang))}</p>` : ''}
+      <div class="r-nav">${nav}</div>
+    </div>`;
+  reader.scrollTop = 0;
+}
+reader.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.to) { trail.push(b.dataset.to); return drawReader(); }
+  const act = b.dataset.act;
+  if (act === 'back') readerBack();
+  else if (act === 'restart') { trail = [S.pages[0].id]; drawReader(); }
+  else if (act === 'close') closeReader();
+  else if (act === 'edit') { const id = trail[trail.length - 1]; closeReader(); focusNode(id); }
+});
+
+// ---------- dialog, toasts ----------
+function dialog(html, {closable = true} = {}) {
+  dlgBox.innerHTML = html;
+  dlg.dataset.closable = closable ? '1' : '0';
+  dlg.hidden = false;
+}
+function closeDialog() { dlg.hidden = true; dlgBox.innerHTML = ''; }
+dlg.addEventListener('pointerdown', e => { if (e.target === dlg && dlg.dataset.closable === '1') closeDialog(); });
+function toast(msg, {action, fn, ms = 5000} = {}) {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.innerHTML = `<span>${esc(msg)}</span>`;
+  if (action) {
+    const b = document.createElement('button');
+    b.textContent = action;
+    b.onclick = () => { el.remove(); fn(); };
+    el.append(b);
+  }
+  $('#toasts').append(el);
+  setTimeout(() => el.remove(), ms);
+}
+
+// ---------- pictures ----------
+// Pictures live in the book's images/ folder; a file is named after its page's id, the cover is "cover". They are
+// not part of the text and not covered by undo: adding, replacing and removing go to disk at once. A file that is
+// replaced or removed is not deleted; the server moves it into backups/images/.
+let pics = {images: {}, captions: {}, old: false};   // images: name -> {file, version}; old: the running server is older and has no picture endpoints
+const picEls = new Map();   // "name\nversion" -> <img> on a card. When cards are redrawn the same element is reattached and the picture is not loaded again.
+let picQueue = Promise.resolve(), picBusy = 0;
+const COVER_RESERVED = 'The name “cover” is reserved for the book’s cover; change this page’s id to give it a picture.';
+const isCover = id => typeof id === 'string' && id.toLowerCase() === 'cover';
+hasPic = id => typeof id === 'string' && !isCover(id) && !!pics.images[id];
+const ownsPic = id => !isCover(id) && (!!pics.images[id] || pics.captions[id] != null);
+const picUrl = (name, thumb) => `/image?folder=${encodeURIComponent(book.folder)}&name=${encodeURIComponent(name)}`
+  + `${thumb ? '&thumb=1' : ''}&v=${pics.images[name].version}`;
+
+async function fetchPics(folder) {
+  try {
+    const r = await api('/api/images?folder=' + encodeURIComponent(folder));
+    return {images: r.images || {}, captions: r.captions || {}, old: false};
+  } catch (e) { return {images: {}, captions: {}, old: e.status === 404}; }
+}
+// -> the names that have just got a picture
+function applyPics(p) {
+  const had = new Set(Object.keys(pics.images));
+  pics = p;
+  for (const k of [...picEls.keys()]) {
+    const i = k.indexOf('\n'), r = pics.images[k.slice(0, i)];
+    if (!r || r.version !== k.slice(i + 1)) picEls.delete(k);
+  }
+  return Object.keys(pics.images).filter(name => !had.has(name));
+}
+function afterPics(grown = []) {
+  let moved = false;
+  for (const id of grown) if (hasPic(id) && A.byId.has(id)) moved = makeRoom(id) || moved;
+  scheduleRender();
+  drawPicBox();
+  if (moved) markDirty();
+}
+// A card grows when it gets a picture; the cards below it are pushed down so they do not overlap.
+function makeRoom(id) {
+  let moved = false;
+  const queue = [id];
+  for (let guard = 0; queue.length && guard < 5000; guard++) {
+    const a = A.byId.get(queue.shift()), qa = S.pos[a.id], bottom = qa.y + nodeH(a) + GAPY;
+    for (const b of S.pages) {
+      const qb = S.pos[b.id];
+      if (b !== a && qb.x < qa.x + W && qb.x + W > qa.x && qb.y > qa.y && qb.y < bottom) { qb.y = bottom; moved = true; queue.push(b.id); }
+    }
+  }
+  return moved;
+}
+function cardPic(id) {
+  const k = id + '\n' + pics.images[id].version;
+  let im = picEls.get(k);
+  if (!im) { im = new Image(); im.alt = ''; im.draggable = false; im.src = picUrl(id, true); picEls.set(k, im); }
+  return im;
+}
+// Picture operations run one after another; "Compile" waits for all of them. -> whether it worked
+function picOp(body, {draw = true} = {}) {
+  const b = book;
+  const run = async () => {
+    try {
+      const r = await api('/api/image', {folder: b.folder, file: b.file, ...body});
+      if (!book || book.folder !== b.folder) return false;
+      const grown = applyPics({images: r.images || {}, captions: r.captions || {}, old: false});
+      if (draw) afterPics(grown); else scheduleRender();
+      return true;
+    } catch (e) { toast(e.message); return false; }
+    finally { picBusy--; }
+  };
+  picBusy++;
+  return picQueue = picQueue.then(run, run);
+}
+// Back in the window: if the images/ folder changed outside (a picture was added or deleted in a file manager), the map follows.
+async function refreshPics() {
+  if (!book || pics.old || picBusy) return;
+  const b = book, p = await fetchPics(b.folder);
+  if (book !== b || picBusy || p.old) return;
+  if (JSON.stringify([p.images, p.captions]) === JSON.stringify([pics.images, pics.captions])) return;
+  afterPics(applyPics(p));
+}
+// When an id changes, its picture file takes the new name. If undo / redo changed an id, the same happens:
+// when exactly one id with a picture is gone and exactly one new id has come, that is a rename.
+function followRename(before) {
+  const now = new Set(S.pages.map(p => p.id));
+  const gone = [...before].filter(id => !now.has(id) && ownsPic(id));
+  const came = [...now].filter(id => !before.has(id) && !isCover(id) && !pics.images[id]);
+  if (gone.length === 1 && came.length === 1) picOp({op: 'rename', name: gone[0], to: came[0]});
+}
+function picBox(name, page) {
+  if (pics.old) return `<p class="muted small">Pictures cannot be added. ${esc(OLD_SERVER)}</p>`;
+  if (page && isCover(name)) return `<p class="muted small">${esc(COVER_RESERVED)}</p>`;
+  const r = pics.images[name], what = name === 'cover' ? 'cover' : 'picture';
+  if (!r) return `<button type="button" class="pic-zone" data-pic="add">+ Add a ${what} <i>drag and drop, or click</i></button>`;
+  return `<div class="pic-box"><img src="${picUrl(name, true)}" alt="" draggable="false">
+      <div class="pic-side"><span class="mono small muted">images/${esc(r.file)}</span>
+        <div class="pic-btns"><button type="button" data-pic="add" title="Replace it with another picture; you can also drop one here">Replace</button>
+          <button type="button" class="danger" data-pic="del" title="Take the picture out of the book; the file is moved to backups/images/">Remove</button></div></div></div>
+    <input class="pic-alt" value="${esc(pics.captions[name] || '')}" placeholder="Caption: what is in the picture? (optional)" autocomplete="off" lang="${esc(lang)}"
+      title="A short description for readers who cannot see the picture; it becomes the picture’s alt text in the book.">`;
+}
+function drawPicBox() {
+  const el = $('#p-pic');
+  if (!el || (document.activeElement && document.activeElement.classList.contains('pic-alt'))) return;
+  el.querySelector('.pic-in').innerHTML = picBox(el.dataset.name, !!el.dataset.page);
+}
+const fileIn = Object.assign(document.createElement('input'), {type: 'file', accept: 'image/*', hidden: true, id: 'pic-file'});
+document.body.appendChild(fileIn);
+let fileFor = null;
+function pickFile(name) {
+  if (pics.old) return toast(OLD_SERVER);
+  fileFor = name; fileIn.value = ''; fileIn.click();
+}
+fileIn.addEventListener('change', () => { if (fileIn.files[0] && fileFor) putPic(fileFor, fileIn.files[0]); });
+const picKind = b => b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47 ? 'png'
+  : b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff ? 'jpeg'
+  : b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50 ? 'webp' : null;
+async function putPic(name, file) {
+  if (!book || !file) return;
+  if (pics.old) return toast(OLD_SERVER);
+  let blob = file, data;
+  try {
+    if (!picKind(new Uint8Array(await file.slice(0, 12).arrayBuffer()))) {
+      // Not PNG, JPEG or WebP: if the browser can open it (GIF, AVIF, BMP…), it is turned into a PNG.
+      const bmp = await createImageBitmap(file);
+      const cv = Object.assign(document.createElement('canvas'), {width: bmp.width, height: bmp.height});
+      cv.getContext('2d').drawImage(bmp, 0, 0);
+      blob = await new Promise(res => cv.toBlob(res, 'image/png'));
+      if (!blob) throw new Error('could not convert');
+    }
+    if (blob.size > 40 * 1024 * 1024) return toast('The picture is too big (40 MB at most).');
+    data = await new Promise((res, rej) => {
+      const fr = new FileReader();
+      fr.onload = () => res(String(fr.result).slice(String(fr.result).indexOf(',') + 1));
+      fr.onerror = () => rej(fr.error);
+      fr.readAsDataURL(blob);
+    });
+  } catch (e) { return toast(`“${file.name}” could not be opened as a picture. Try PNG, JPEG or WebP.`); }
+  const had = !!pics.images[name];
+  if (!(await picOp({op: 'put', name, data}))) return;
+  toast((name === 'cover' ? 'Cover' : `Picture of page ${name}`) + (had ? ' replaced. The old one is kept in backups/images/.' : ' added.'));
+}
+// Dragging files in: onto a card or onto the picture field in the panel.
+const hasFiles = e => !!e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+let dropEl = null;
+function dropTarget(e) {
+  if (!book || !dlg.hidden || !reader.hidden || !(e.target instanceof Element)) return null;
+  const node = e.target.closest('.node'), box = e.target.closest('.pic');
+  if (node && nodesEl.contains(node)) return {el: node, name: node.dataset.id, page: true};
+  if (box) return {el: box, name: box.dataset.name, page: !!box.dataset.page};
+  return null;
+}
+function markDrop(el) {
+  if (dropEl === el) return;
+  if (dropEl) dropEl.classList.remove('over');
+  dropEl = el;
+  if (el) el.classList.add('over');
+}
+addEventListener('dragover', e => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();   // keep the browser from opening the dropped file itself
+  const t = dropTarget(e);
+  e.dataTransfer.dropEffect = t ? 'copy' : 'none';
+  markDrop(t && t.el);
+});
+// Inside the page, dragover keeps the mark up to date; dragleave only clears it when the pointer leaves the window.
+addEventListener('dragleave', e => {
+  if (!e.relatedTarget && (e.clientX <= 0 || e.clientY <= 0 || e.clientX >= innerWidth - 1 || e.clientY >= innerHeight - 1)) markDrop(null);
+});
+addEventListener('drop', e => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  const t = dropTarget(e);
+  markDrop(null);
+  if (!t) { if (book && dlg.hidden && reader.hidden) toast('Drop the picture on a page’s card or on the picture field on the right.'); return; }
+  if (t.page && isCover(t.name)) return toast(COVER_RESERVED);
+  if (t.el.classList.contains('node') && !(sel.size === 1 && sel.has(t.name))) {
+    sel.clear(); sel.add(t.name); selEdge = null;
+    scheduleRender(); renderPanel();
+  }
+  putPic(t.name, e.dataTransfer.files[0]);
+});
+
+// ---------- compiling ----------
+const size = n => n >= 1048576 ? (n / 1048576).toLocaleString('en-US', {maximumFractionDigits: 1}) + ' MB'
+  : Math.max(1, Math.round(n / 1024)).toLocaleString('en-US') + ' KB';
+const OLD_SERVER = 'The running editor server is an older version. Stop it with Ctrl+C in the terminal, start it again with ./editor.py, then reload this page.';
+async function build() {
+  if (!book) return;
+  commitField();
+  for (let i = 0; i < 50 && (dirty || saving); i++) {   // what is compiled is the file on disk: save first
+    if (saving) await new Promise(r => setTimeout(r, 100)); else await save();
+  }
+  if (dirty || conflictOpen) return toast('Not compiled: the latest changes could not be saved.');
+  await picQueue;
+  dialog('<h2>Compiling…</h2><p class="muted">Processing pictures and writing the EPUB.</p>', {closable: false});
+  let r;
+  try { r = await api('/api/compile', {folder: book.folder, file: book.file}); }
+  catch (e) { r = {ok: false, errors: [e.status === 404 ? OLD_SERVER : e.message]}; }
+  const list = (lines, cls) => `<ul class="warns ${cls}">${lines.map(s => `<li>${esc(s)}</li>`).join('')}</ul>`;
+  if (!r.ok) {
+    dialog(`<h2>Could not compile</h2>${list(r.errors || ['Unknown error.'], 'errs')}
+      <div class="btns"><button id="d-close" class="primary">Close</button></div>`);
+  } else {
+    dialog(`<h2>✓ The EPUB is ready</h2>
+      <p class="mono small">${esc(r.file)}</p>
+      <p>${count(r.pages, 'page')} · ${count(r.endings, 'ending')} · ${count(r.words, 'word')} · ${count(r.images, 'page picture')} · ${r.cover ? 'with cover' : 'no cover'} · ${size(r.size)}</p>
+      ${r.warnings.length ? `<p><b>${count(r.warnings.length, 'warning')}</b> <span class="muted">— the book was compiled anyway</span></p>${list(r.warnings, '')}` : ''}
+      <div id="d-msg" hidden></div>
+      <div class="btns"><button id="d-send" title="Copies the compiled EPUB to an Android device with adb">Send to device</button><button id="d-close" class="primary">Close</button></div>`);
+    $('#d-send').onclick = async e => {
+      const b = e.target, msg = $('#d-msg');
+      b.disabled = true; b.textContent = 'Sending…';
+      let t;
+      try { t = await api('/api/send', {folder: book.folder, file: book.file}); }
+      catch (err) { t = {ok: false, errors: [err.status === 404 ? OLD_SERVER : err.message]}; }
+      msg.hidden = false;
+      msg.style.color = t.ok ? 'var(--ok)' : 'var(--bad)';
+      msg.textContent = t.ok ? `✓ Sent; the copy on the device is identical: ${t.target}` : 'Could not send: ' + t.errors.join(' ');
+      b.textContent = 'Send to device'; b.disabled = t.ok;
+    };
+  }
+  $('#d-close').onclick = closeDialog;
+  $('#d-close').focus();
+}
+
+async function showBooks() {
+  if (book && dirty) await save();
+  let r;
+  try { r = await api('/api/books'); }
+  catch (e) { return dialog(`<h2>Could not read the books</h2><p>${esc(e.message)}</p>`, {closable: !!book}); }
+  const open = r.books.filter(b => b.editable), closed = r.books.filter(b => !b.editable);
+  const guess = (navigator.language || 'en').split('-')[0].toLowerCase();
+  dialog(`<h2>Books</h2>
+    ${open.length
+      ? `<div class="books">${open.map((b, n) => `<button class="book" data-n="${n}"><b>${esc(b.title)}</b><span>${esc(bookName(b))} · ${count(b.pages, 'page')}</span></button>`).join('')}</div>`
+      : '<p class="muted">There is no book to open yet. Create one below.</p>'}
+    <form id="nb"><label class="fld"><span class="lbl">New book</span>
+      <span class="row"><input id="nb-title" placeholder="Title" autocomplete="off" required><input id="nb-author" placeholder="Author (optional)" autocomplete="off"><input id="nb-lang" value="${esc(guess)}" title="The book’s language, such as en or tr" autocomplete="off" spellcheck="false"><button class="primary">Create</button></span></label>
+      <p class="muted small">A folder with this name is created in the books folder (<span class="mono">${esc(r.root)}</span>), with the text file and the images/ and output/ folders in it.</p>
+      <p id="nb-err" class="small" style="color:var(--bad)" hidden></p></form>
+    ${closed.length ? `<p class="muted small">Not opened: ${closed.map(b => esc(bookName(b))).join(', ')}. These texts do not start with an “@title” line, so the editor leaves them alone.</p>` : ''}
+    ${book ? '<div class="btns"><button id="nb-close">Close</button></div>' : ''}`, {closable: !!book});
+  const go = async b => {
+    try { await openBook(b); closeDialog(); }
+    catch (e) { const el = $('#nb-err'); if (el) { el.hidden = false; el.textContent = e.message; } }
+  };
+  for (const el of dlgBox.querySelectorAll('.book')) el.onclick = () => go(open[+el.dataset.n]);
+  if ($('#nb-close')) $('#nb-close').onclick = closeDialog;
+  $('#nb').onsubmit = async e => {
+    e.preventDefault();
+    try { await go(await api('/api/new', {title: $('#nb-title').value, author: $('#nb-author').value, language: $('#nb-lang').value})); }
+    catch (err) { const el = $('#nb-err'); el.hidden = false; el.textContent = err.message; }
+  };
+  if (!open.length) $('#nb-title').focus();
+}
+
+// ---------- buttons ----------
+$('#b-book').onclick = showBooks;
+$('#b-add').onclick = newPageAtCenter;
+$('#b-undo').onclick = undo;
+$('#b-redo').onclick = redo;
+$('#b-layout').onclick = arrange;
+$('#b-fit').onclick = () => fit(true);
+$('#b-read').onclick = () => openReader(null);
+$('#b-build').onclick = build;
+$('#b-iss').onclick = () => { sel.clear(); selEdge = null; scheduleRender(); renderPanel(); panel.scrollTop = 0; };
+$('#z-in').onclick = () => zoomBy(1.25);
+$('#z-out').onclick = () => zoomBy(.8);
+addEventListener('resize', growText);
+
+(async function init() {
+  renderBar(); applyView();
+  let r;
+  try { r = await api('/api/books'); }
+  catch (e) { return dialog(`<h2>The editor could not start</h2><p>${esc(e.message)}</p>`, {closable: false}); }
+  const open = r.books.filter(b => b.editable);
+  let want = '';
+  try { want = decodeURIComponent(location.hash.slice(1)) || localStorage.getItem('lastBook') || ''; } catch (e) {}
+  const b = open.find(b => bookName(b) === want) || (open.length === 1 ? open[0] : null);
+  if (b) { try { await openBook(b); return; } catch (e) { toast(e.message); } }
+  showBooks();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+# Your own books: the default books folder (editor.py with no folder given)
+/books/
+
+# Made by the editor and the compiler when the example is opened or compiled
+/examples/*/output/
+/examples/*/backups/
+/examples/*/*.map.json
+
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

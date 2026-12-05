@@ -1,0 +1,4 @@
+# Picture captions. One per line: the picture's name (without extension), a colon, the caption.
+
+cover: A red and white lighthouse on a rock at night, its beam shining out over a foggy sea
+tower: The top of the lighthouse, its lamp glowing in the dark

@@ -1,0 +1,114 @@
+# The Lantern Room — an example book for Follow Your Own Path.
+# Open it in the editor with "./editor.py examples", or compile it with "./compile.py examples/the-lantern-room".
+#
+# - The "@" lines below are the book's metadata. @title is required; the rest is optional.
+# - "@@ id Label" starts a page. Choices point to the id; the label is only shown on the map.
+# - Every line is a paragraph. "***" on its own line leaves a gap before the next paragraph.
+# - "-> Choice text => id" is a choice. "The End" on its own line makes the page an ending.
+# - Italics: <i>like this</i>. Lines starting with "#" are comments and stay out of the book.
+
+@title The Lantern Room
+@language en
+@note An example book for Follow Your Own Path
+@description <i>One island. One lighthouse. One night when the light goes out.</i>
+@description You are spending the summer with your aunt Mara, the keeper of the lighthouse on Gull Rock. Tonight she is away, a storm is coming in, and at midnight the great lamp goes dark. Somewhere out in the fog, a ship is sounding its horn.
+@description What happens next is up to you. There are five ways for this night to end.
+
+
+@@ start The light goes out
+Aunt Mara took the last boat to the mainland this afternoon. “Back by breakfast,” she said. “Nothing ever happens on Gull Rock.”
+Now it is midnight, the wind is throwing rain against the cottage windows, and something has happened. The beam of the lighthouse, which has swept across your bedroom ceiling every ten seconds all summer, has stopped.
+You pull on your boots and step outside. The tower stands black against the clouds. Far out in the fog, a ship’s horn sounds, long and low. Then again, closer.
+
+-> Climb the tower and see what is wrong with the lamp => tower
+-> Run to the radio shed and call the mainland => radio
+
+
+@@ tower The lantern room
+There are one hundred and twelve steps to the top of the tower. You count every one of them.
+The door to the lantern room is open. The great lamp is not broken; it is simply dark, as if someone has blown it out like a candle. And someone is standing beside it.
+She is about your age, in an oilskin coat that is far too big for her, and she holds an old brass key in both hands. Water drips from her hair, though the room is dry.
+“You can see me,” she says. “Good. Then you can help.”
+
+-> Ask her who she is => girl
+-> Snatch the key from her hands => key
+
+
+@@ radio The radio shed
+The radio crackles when you switch it on. You turn the dial to the coastguard channel and press the button.
+“Gull Rock to mainland. The light is out. Can anyone hear me?”
+Static. Then a voice, faint and oddly formal, as if it comes from a long way off.
+“Gull Rock, this is the steamer <i>Halcyon</i>, out of Bristol. We see no light. We are feeling our way in the fog. Please advise.”
+You have never heard of a steamer called the <i>Halcyon</i>. No steamer has sailed these waters for a hundred years.
+
+-> Answer the voice => voice
+-> Leave the radio and climb the tower => tower
+
+
+@@ girl Ellen
+“I’m Ellen,” she says. “My father keeps this light. Kept it. It is hard to say which, tonight.”
+She explains it quickly, the way you explain something you have explained many times before. On one night in every hundred years the old lamp goes out, and a ship that was lost long ago comes looking for the harbour. If it finds the light, it gets home at last. If not, it goes on looking for another hundred years.
+“The new lamp can’t help them,” she says. “It has to be the old one. And I can’t light it on my own. My hands go straight through the matches.”
+She points to a cupboard. Inside is a dusty oil lamp with a brass base.
+
+-> Help her light the old lamp => oil-lamp
+-> Tell her this is nonsense and go back to bed => bed
+
+
+@@ key The key
+You grab the key. It is warm, almost hot, and the moment your fingers close around it the girl gasps, and the fog seems to pour in through the glass and fill the room.
+When it clears, she is gone.
+Then the great lamp comes on by itself, brighter than you have ever seen it, and the beam swings out across the water. In its light you see a ship: an old steamer with a tall black funnel, sliding past the rocks into the harbour mouth. It is gone before the beam comes round again.
+You still have the key. You never find the lock it fits. But every summer after that, on the stormiest night of the year, it is warm.
+
+The End
+
+
+@@ voice The Halcyon
+“<i>Halcyon</i>, this is Gull Rock,” you say. Your voice shakes. “Our light is out. Can you see anything at all?”
+“Nothing, Gull Rock. The fog is as thick as wool. My crew can hear the breakers.”
+On the shelf above the radio is the emergency signal lamp, a heavy thing with a trigger handle that Aunt Mara showed you on your first day. You could carry it to the end of the jetty and flash the harbour signal by hand.
+Or you could tell the captain to stop where he is and wait for morning.
+
+-> Run to the jetty and flash the signal by hand => signal
+-> Tell the captain to drop anchor and wait for daylight => anchor
+
+
+@@ oil-lamp The old lamp
+You strike a match. Your hands are shaking, but Ellen cups hers around yours, and although you cannot feel them, the flame does not go out.
+The wick catches. The light it gives is not yellow but green, the colour of the sea in summer, and it grows and grows until the whole lantern room is full of it. The fog draws back from the rock like a curtain.
+Below you, an old steamer with a tall black funnel glides into the harbour, as quietly as a swan. On her deck, a man in a captain’s cap raises his hand.
+“That’s my father’s ship,” Ellen says. “Thank you.” She smiles, and then there is no one beside you but the green light, slowly fading.
+***
+In the morning, Aunt Mara finds you asleep at the top of the tower. Next to you is an old brass lamp that she has never seen before.
+
+The End
+
+
+@@ bed Back to bed
+“This is a dream,” you tell her, “or a joke, and either way I am going back to bed.”
+Ellen does not argue. She only looks sad. You walk down all one hundred and twelve steps without looking back.
+***
+When you wake up, the sun is shining and Aunt Mara is making pancakes. The lamp, she says, worked perfectly all night. It always does.
+You almost believe her. But there is an old brass key on your pillow, and it is warm.
+
+The End
+
+
+@@ signal Signal by hand
+The signal lamp is heavy, and the jetty is slippery with rain. You brace your back against a post and squeeze the trigger: long, short, long. The harbour signal. Again and again, until your arms ache and your fingers go numb.
+At last a dark shape comes gliding out of the fog towards you: a steamer with a tall black funnel. It slides past the rocks without a sound and into the harbour, and as it passes, every man on its deck takes off his cap to you.
+When you look again, the harbour is empty.
+The next morning the lighthouse is working as if nothing had happened, and you have the strangest feeling that something, long ago, has finally come home.
+
+The End
+
+
+@@ anchor Wait for daylight
+“Drop anchor,” you say. “Wait for morning. You will see the rocks then.”
+There is a long pause. “Understood, Gull Rock,” the voice says at last. “We shall wait. We are used to waiting.”
+You sit by the radio all night. At dawn the fog lifts and the sea is flat and silver, and there is no ship anywhere on it.
+In the lighthouse logbook, on a page dated exactly one hundred years ago tonight, you find a single line in faded ink: <i>Steamer Halcyon lost in fog off Gull Rock. Light failed.</i>
+You close the book very gently.
+
+The End
